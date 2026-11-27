@@ -159,6 +159,36 @@ export function hasScope(principal: { scopes: string[] }, scope: string): boolea
   return principal.scopes.includes(scope) || principal.scopes.includes("*");
 }
 
+export interface OAuthConfigInput {
+  /** Issuer exactly as published by the IdP; never normalized. */
+  issuer: string;
+  /** Public origin, with or without a trailing slash. */
+  publicUrl: string;
+  audience?: string;
+  jwksUri?: string;
+  requiredScope?: string;
+  scopes?: string[];
+}
+
+/**
+ * Builds the resource-server config without altering the issuer string.
+ *
+ * Some IdPs, Auth0 among them, publish an issuer with a trailing slash and sign
+ * that exact value into `iss`. Normalizing the configured issuer would make
+ * every token fail issuer validation, so only the public URL is normalized.
+ */
+export function oauthConfigFrom(input: OAuthConfigInput): OAuthConfig {
+  const resource = input.publicUrl.replace(/\/$/, "");
+  return {
+    issuer: input.issuer,
+    audience: input.audience ?? `${resource}/mcp`,
+    resource,
+    requiredScope: input.requiredScope,
+    scopes: input.scopes,
+    jwksUri: input.jwksUri,
+  };
+}
+
 export function protectedResourceMetadata(config: OAuthConfig): ProtectedResourceMetadata {
   const base = config.resource.replace(/\/$/, "");
   return {

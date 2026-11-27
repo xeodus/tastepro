@@ -11,7 +11,7 @@ import { createPlaywrightRenderer } from "./server/audit-browser.js";
 import { createTasteProContext } from "./server/context.js";
 import { type RunningHttpServer, startHttpServer } from "./server/http.js";
 import { createLogger, type LogLevel, parseLogLevel } from "./server/logger.js";
-import type { OAuthConfig } from "./server/oauth.js";
+import { type OAuthConfig, oauthConfigFrom } from "./server/oauth.js";
 import { AUDIT_SCOPE, type AuditToolOptions, createTasteProServer } from "./server/server.js";
 import { VERSION } from "./version.js";
 
@@ -204,14 +204,13 @@ async function runHttp(
       process.exitCode = 1;
       return;
     }
-    const base = options.publicUrl.replace(/\/$/, "");
-    oauth = {
-      issuer: options.oauthIssuer.replace(/\/$/, ""),
-      audience: options.oauthAudience ?? `${base}/mcp`,
-      resource: base,
-      requiredScope: AUDIT_SCOPE,
+    oauth = oauthConfigFrom({
+      issuer: options.oauthIssuer,
+      publicUrl: options.publicUrl,
+      audience: options.oauthAudience,
       jwksUri: options.oauthJwksUri,
-    };
+      requiredScope: AUDIT_SCOPE,
+    });
   }
 
   let auditTool: AuditToolOptions | undefined;
