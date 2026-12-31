@@ -34,12 +34,12 @@ function shuffled<T>(values: T[]) {
   }
   return values;
 }
-export function planPilot() {
+export function planPilot(trial = false) {
   const runs = [];
   const pairs = [];
-  for (const [platform, brief] of tasks) {
+  for (const [platform, brief] of trial ? tasks.filter((_, i) => i % 2 === 0) : tasks) {
     for (const client of ["codex", "claude-code"]) {
-      for (const repeat of [1, 2]) {
+      for (const repeat of trial ? [1] : [1, 2]) {
         const group = (["candidate", "legacy", "unaided"] as const).map((arm) => ({
           platform,
           brief,
@@ -56,7 +56,24 @@ export function planPilot() {
       }
     }
   }
-  return { runs: shuffled(runs), pairs: shuffled(pairs) };
+  // Randomize panel membership within each matched group so reviewers
+  // never see the same implementation a second time, even for adjudication.
+  const assignments: Record<string, string[]> = {};
+  for (let i = 0; i < pairs.length; i += 2) {
+    const seats = shuffled(["r1", "r2", "r3", "r4", "r5", "r6"]);
+    assignments[pairs[i]!.id] = seats.slice(0, 3);
+    assignments[pairs[i + 1]!.id] = seats.slice(3);
+  }
+  const review = shuffled(
+    pairs.map(({ id, brief, platform }) => ({
+      id,
+      brief,
+      platform,
+      left: randomUUID(),
+      right: randomUUID(),
+    })),
+  );
+  return { trial, runs: shuffled(runs), pairs: shuffled(pairs), review, assignments };
 }
 const outcome = z.object({
   id: z.string().uuid(),
@@ -76,8 +93,10 @@ export function summarizePilot(
   rawOutcomes: unknown,
   rawVotes: unknown,
 ) {
+  validatePlan(plan);
   const outcomes = z.array(outcome).parse(rawOutcomes);
   const votes = z.array(vote).parse(rawVotes);
+  const count = plan.trial ? 18 : 72;
   const jobs = new Map<string, (typeof plan.runs)[number]>(plan.runs.map((r) => [r.id, r]));
   const pairIds = new Set<string>(plan.pairs.map((p) => p.id));
   if (pairIds.size !== plan.pairs.length || votes.some((v) => !pairIds.has(v.id)))
@@ -86,14 +105,15 @@ export function summarizePilot(
     throw new Error("Unaided run invoked TastePro");
   const results = new Map(outcomes.map((o) => [o.id, o]));
   if (
-    results.size !== 72 ||
-    outcomes.length !== 72 ||
-    jobs.size !== 72 ||
-    plan.pairs.length !== 48 ||
+    results.size !== count ||
+    outcomes.length !== count ||
+    jobs.size !== count ||
+    plan.pairs.length !== (count * 2) / 3 ||
     plan.runs.some((r) => !results.has(r.id))
   )
-    throw new Error("Expected all 72 distinct outcomes including failed builds");
+    throw new Error("Expected all distinct outcomes including failed builds");
   const tallies: { legacy: number[]; unaided: number[] } = { legacy: [], unaided: [] };
+  const reviewed = new Set<string>();
   const seen = new Set<string>();
   for (const p of plan.pairs) {
     const a = jobs.get(p.left),
@@ -118,6 +138,15 @@ export function summarizePilot(
     const left = results.get(a.id)!,
       right = results.get(b.id)!;
     const choices = votes.filter((v) => v.id === p.id);
+    const assigned = plan.assignments[p.id];
+    if (!assigned || choices.some((v) => !assigned.includes(v.reviewer)))
+      throw new Error("Unassigned reviewer");
+    for (const v of choices)
+      for (const id of [a.id, b.id]) {
+        const exposure = [v.reviewer, id].join("/");
+        if (reviewed.has(exposure)) throw new Error("Repeated reviewer exposure");
+        reviewed.add(exposure);
+      }
     const score = (choice: string) =>
       choice === "tie" ? 0.5 : Number((choice === "left") === candidateLeft);
     let preference: number;
@@ -138,7 +167,7 @@ export function summarizePilot(
     tallies[control.arm].push(preference);
   }
   const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-  if (tallies.legacy.length !== 24 || tallies.unaided.length !== 24)
+  if (tallies.legacy.length !== count / 3 || tallies.unaided.length !== count / 3)
     throw new Error("Incomplete comparisons");
   const arms = (["candidate", "legacy", "unaided"] as const).map((arm) => {
     const rows = outcomes.filter((row) => jobs.get(row.id)?.arm === arm);
@@ -157,4 +186,49 @@ export function summarizePilot(
     totalCostUSD: outcomes.reduce((n, r) => n + r.costUSD, 0),
     preference: { legacy: average(tallies.legacy), unaided: average(tallies.unaided) },
   };
+}
+
+export type PilotPlan = ReturnType<typeof planPilot>;
+export function validatePlan(p: PilotPlan) {
+  const inventory = (runs: PilotPlan["runs"]) =>
+    runs
+      .map(({ brief, platform, client, arm, repeat }) =>
+        JSON.stringify([brief, platform, client, arm, repeat]),
+      )
+      .sort();
+  if (JSON.stringify(inventory(p.runs)) !== JSON.stringify(inventory(planPilot(p.trial).runs)))
+    throw Error("Run assignment mismatch");
+  const runIds = new Set(p.runs.map((r) => z.string().uuid().parse(r.id)));
+  const aliases = new Set<string>(runIds);
+  const distinct = new Set<string>();
+  const seen = new Set<string>();
+  if (
+    p.review.length !== p.pairs.length ||
+    p.review.length !== (p.runs.length * 2) / 3 ||
+    runIds.size !== p.runs.length
+  )
+    throw Error("Incomplete assignment");
+  for (const pair of p.review) {
+    const raw = p.pairs.find((row) => row.id === pair.id);
+    if (!raw || distinct.has(pair.id) || pair.brief !== raw.brief || pair.platform !== raw.platform)
+      throw Error("Invalid blind pair");
+    distinct.add(pair.id);
+    for (const value of [pair.left, pair.right, pair.id]) {
+      if (aliases.has(value)) throw Error("Reused alias");
+      aliases.add(z.string().uuid().parse(value));
+    }
+    const seats = p.assignments[pair.id]!;
+    if (seats.length !== 3 || seats.some((s) => !/^r[1-6]$/.test(s)))
+      throw Error("Incomplete reviewer panel");
+    for (const id of [raw.left, raw.right]) {
+      const job = p.runs.find((r) => r.id === id);
+      if (!job || job.brief !== pair.brief || job.platform !== pair.platform)
+        throw Error("Mismatched run");
+      for (const seat of seats) {
+        const key = [seat, id].join("/");
+        if (seen.has(key)) throw Error("Repeat exposure");
+        seen.add(key);
+      }
+    }
+  }
 }

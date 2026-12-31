@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import { planPilot, summarizePilot } from "../../scripts/lib/evaluation.js";
 
 it("prepares 72 builds, blinded within-agent comparisons and complete evidence", () => {
-  const { runs, pairs } = planPilot();
+  const plan = planPilot();
+  const { runs, pairs } = plan;
   expect(runs).toHaveLength(72);
   expect(new Set(runs.map((r) => r.id)).size).toBe(72);
   expect(pairs).toHaveLength(48);
@@ -24,15 +25,19 @@ it("prepares 72 builds, blinded within-agent comparisons and complete evidence",
     invoked: r.arm !== "unaided",
   }));
   const votes = pairs.flatMap((p) =>
-    ["x", "y"].map((reviewer) => ({ reviewer, id: p.id, choice: "tie" as const })),
+    plan.assignments[p.id]!.slice(0, 2).map((reviewer) => ({
+      reviewer,
+      id: p.id,
+      choice: "tie" as const,
+    })),
   );
-  const summary = summarizePilot({ runs, pairs }, outcomes, votes);
+  const summary = summarizePilot(plan, outcomes, votes);
   expect(summary.preference).toEqual({ unaided: 0.5, legacy: 0.5 });
   expect(summary.totalCostUSD).toBeCloseTo(7.2);
-  expect(() => summarizePilot({ runs, pairs }, outcomes.slice(1), votes)).toThrow();
-  expect(() => summarizePilot({ runs, pairs }, outcomes, votes.slice(1))).toThrow();
+  expect(() => summarizePilot(plan, outcomes.slice(1), votes)).toThrow();
+  expect(() => summarizePilot(plan, outcomes, votes.slice(1))).toThrow();
   const failed = outcomes.map((r, i) => ({ ...r, success: runs[i]?.arm !== "candidate" }));
-  expect(summarizePilot({ runs, pairs }, failed, votes).preference).toEqual({
+  expect(summarizePilot(plan, failed, votes).preference).toEqual({
     unaided: 0,
     legacy: 0,
   });
@@ -40,7 +45,7 @@ it("prepares 72 builds, blinded within-agent comparisons and complete evidence",
 it("rejects mixed review rounds and unblinded controls", () => {
   const plan = planPilot();
   const votes = plan.pairs.flatMap((p) =>
-    ["a", "b"].map((reviewer) => ({ reviewer, id: p.id, choice: "tie" })),
+    plan.assignments[p.id]!.slice(0, 2).map((reviewer) => ({ reviewer, id: p.id, choice: "tie" })),
   );
   const rows = plan.runs.map((r) => ({
     id: r.id,
@@ -60,4 +65,52 @@ it("rejects mixed review rounds and unblinded controls", () => {
       votes,
     ),
   ).toThrow(/unaided/i);
+});
+it("exports unique aliases and independent reviewer panels without exposing runs", () => {
+  const plan = planPilot();
+  const ids = new Set(plan.runs.map((r) => String(r.id)));
+  const aliases = plan.review.flatMap((p) => [p.left, p.right]);
+  expect(new Set(aliases).size).toBe(96);
+  expect(aliases.some((id) => ids.has(id))).toBe(false);
+  const seen = new Set<string>();
+  for (const p of plan.review) {
+    const raw = plan.pairs.find((pair) => pair.id === p.id)!;
+    expect(p).toEqual({
+      id: p.id,
+      brief: raw.brief,
+      left: p.left,
+      right: p.right,
+      platform: raw.platform,
+    });
+    for (const reviewer of plan.assignments[p.id]!) {
+      for (const id of [raw.left, raw.right]) {
+        const key = [reviewer, id].join("/");
+        expect(seen.has(key)).toBe(false);
+        seen.add(key);
+      }
+    }
+  }
+});
+it("supports a limited 18 run trial, excludes unassigned reviewers and rejects reused aliases", async () => {
+  const { validatePlan } = await import("../../scripts/lib/evaluation.js");
+  const plan = planPilot(true);
+  expect(plan.runs).toHaveLength(18);
+  expect(plan.pairs).toHaveLength(12);
+  const outcomes = plan.runs.map((r) => ({
+    id: r.id,
+    success: true,
+    seconds: 1,
+    costUSD: 0,
+    tokens: 4,
+    invoked: r.arm === "candidate",
+  }));
+  const votes = plan.pairs.flatMap((p) =>
+    plan.assignments[p.id]!.slice(0, 2).map((reviewer) => ({ id: p.id, reviewer, choice: "tie" })),
+  );
+  expect(summarizePilot(plan, outcomes, votes).preference).toEqual({ legacy: 0.5, unaided: 0.5 });
+  expect(() =>
+    summarizePilot(plan, outcomes, [...votes.slice(1), { ...votes[0], reviewer: "outsider" }]),
+  ).toThrow(/unassigned/i);
+  plan.review[0]!.right = plan.review[0]!.left;
+  expect(() => validatePlan(plan)).toThrow(/alias/i);
 });

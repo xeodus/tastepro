@@ -85,7 +85,16 @@
     "eval:pilot": "bun scripts/pilot.ts",
     "verify:web": "node --import tsx scripts/verify-web.ts",
     "smoke:binary": "bun scripts/smoke-binary.ts",
-    "prepublishOnly": "bun run build && bun run validate && bun run test"
+    "prepublishOnly": "bun run build && bun run validate && bun run test",
+    "eval:plan": "bun scripts/pilot.ts plan",
+    "eval:preflight": "bun scripts/pilot.ts preflight",
+    "eval:run": "bun scripts/pilot.ts run",
+    "eval:verify": "bun scripts/pilot.ts verify",
+    "eval:blind": "bun scripts/pilot.ts blind",
+    "eval:score": "bun scripts/pilot.ts score",
+    "eval:report": "bun scripts/pilot.ts report",
+    "eval:baseline": "bun scripts/benchmark.ts",
+    "eval:capture": "bun run verify:web"
   },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
