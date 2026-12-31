@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Library membership · Westmere district</title>
+<link rel="stylesheet" href="surfaces.css">
+
+</head>
+<body>
+<header><strong>Westmere district</strong><span>Public library</span></header>
+<main class="sheet">
+<p class="meta">Services / Library cards</p><h1>Library membership</h1>
+<p>Residents can join for free. Check what to bring before you visit a branch.</p>
+<form id="eligibility"><fieldset><legend>Where do you live?</legend>
+<label><input type="radio" name="area" value="inside">District resident</label>
+<label><input type="radio" name="area" value="outside">Outside the district</label></fieldset>
+<button type="submit" class="primary">Check eligibility</button></form><output id="result"></output>
+<details><summary>Need help applying?</summary><p class="line">Visit a staffed library desk on weekdays between 9 am and 5 pm. Ask for a paper application or help with accessible formats.</p></details></main>
+<script type="module">
+const el = id => document.getElementById(id)
+el("eligibility").onsubmit=e=>{
+ e.preventDefault()
+ const value=new FormData(e.target).get("area")
+ el("result").textContent=value==="inside"?"Bring a photo ID and proof of address.":value==="outside"?"Apply through your home district.":"Choose a residency option."
+ if(!value)document.querySelector("input").focus()
+}
+el("eligibility").onchange=()=>{el("result").textContent=""}
+</script>
+</body>
+</html>

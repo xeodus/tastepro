@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collect in store · Studio Supply</title>
+<link rel="stylesheet" href="surfaces.css">
+
+</head>
+<body>
+<header><strong>Studio Supply</strong><span>Secure pickup · 01/02</span></header>
+<main class="split"><section>
+<p class="meta">Pickup order / Saturday, 10–12</p>
+<h1>Collect in store</h1><p>Harbour Yard · 8 South Quay</p>
+<div class="line row"><span>Field notebook × 2</span><b>$28</b></div>
+<div class="line row"><span>Pickup</span><b>Free</b></div>
+<div class="line row"><strong>Due at collection</strong><strong>$28</strong></div></section>
+<section><h2>Who will pick this up?</h2>
+<form id="pickup" novalidate><fieldset><legend>Pickup details</legend>
+<label for="customer">Collection name</label>
+<input autocomplete="name" name="customer" id="customer" required aria-describedby="result">
+<p class="meta">Bring ID that matches this name.</p></fieldset>
+<button type="submit" id="submit" class="primary">Review order</button>
+<button hidden type="button" id="edit">Edit name</button></form>
+<output id="result"></output></section></main>
+<script type="module">
+const el = id => document.getElementById(id)
+const field=el("customer")
+el("edit").onclick=()=>{field.readOnly=false;el("edit").hidden=true;el("submit").textContent="Review order";el("result").textContent="";field.focus()}
+el("pickup").onsubmit=e=>{
+ e.preventDefault()
+ const name=field.value.trim()
+ if(!name){el("result").textContent="Enter a collection name.";field.setAttribute("aria-invalid","true");field.focus();return}
+ field.removeAttribute("aria-invalid")
+ if(field.readOnly){el("pickup").hidden=true; el("result").textContent=`Reserved for ${name} · R-141`;return}
+ field.readOnly=true
+ el("edit").hidden=false
+ el("submit").textContent="Confirm pickup"
+ el("result").textContent=`${name} · Saturday · $28 due at pickup`
+ document.querySelector("header span").textContent="Confirm pickup · 02/02"
+ el("submit").focus()
+}
+</script>
+</body>
+</html>

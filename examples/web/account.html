@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Change plan · North Desk</title>
+<link rel="stylesheet" href="surfaces.css">
+
+</head>
+<body>
+<header><strong>North Desk</strong><span>Workspace / Forge & Finch</span></header>
+<main class="sheet">
+<p class="meta">Billing / Effective 1 May</p><h1>Change plan</h1>
+<div class="line row"><h2>Current · Collective</h2><span>$42 per month</span></div>
+<div class="line row"><h2>Studio · Up to 5 seats</h2><span>$24 per month</span></div>
+<div class="line row"><span id="seats">6 assigned · 1 unused</span><button type="button" id="release">Release unused seat</button></div>
+<output id="result">You will save $18 each month on Studio.</output>
+<button type="button" id="review" class="primary">Review change</button></main>
+<script type="module">
+const el = id => document.getElementById(id)
+let count=6
+let reviewed=false
+el("release").onclick=()=>{
+ count=count===6?5:6
+ el("seats").textContent=count===5?"5 assigned · All active":"6 assigned · 1 unused"
+ el("release").textContent=count===5?"Undo release":"Release unused seat"
+ el("result").textContent="Review the updated seat count."
+ el("review").textContent="Review change"
+ reviewed=false
+}
+el("review").onclick=()=>{
+ if(count>5){el("result").textContent="Remove one seat before switching to Studio.";return}
+ if(reviewed){el("result").textContent="Studio starts 1 May · $24 per month";el("release").hidden=true;el("review").hidden=true;return}
+ el("result").textContent="Confirm 5 seats at $24 per month starting 1 May."
+ el("review").textContent="Confirm change"
+ reviewed=true
+}
+</script>
+</body>
+</html>

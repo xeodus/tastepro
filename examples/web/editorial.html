@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The shifting bank · Estuary</title>
+<link rel="stylesheet" href="surfaces.css">
+<style>
+.land{padding:clamp(1.5rem,5vw,4rem);background:repeating-radial-gradient(ellipse at 100% 180%,#e7eddd 0 18px,#c3d2c2 19px 20px);color:#173d32}
+.land a{display:inline-block;margin-top:2rem;color:inherit;font-weight:650}
+article p,.land p{font:1.25rem/1.6 Georgia,serif}
+h1{font:normal clamp(3rem,9vw,7rem)/1 Georgia,serif;letter-spacing:-.06em;max-width:9ch}
+article{margin:auto;max-width:44rem}
+article[data-size=large] p{font-size:1.65rem}
+</style>
+</head>
+<body>
+<header><strong>Estuary</strong><span>Notebook 04 · Coastal ecology</span></header>
+<main>
+<section class="land"><div>FIELD RECORD / 04</div><h1>The shifting bank</h1>
+<p>At low tide, a salt marsh keeps a record of the sea.</p><a href="#note">Read the field note</a></section>
+<article id="note"><div class="row"><small>Mara Vale · 14 April</small><button type="button" id="size" aria-pressed="false">Larger text</button></div>
+<p>We set a row of white stakes along the winter edge of the marsh. By spring the tide had erased our path, but the stakes stood where we left them.</p>
+<p>The youngest reeds now shelter a strip of new ground. Each stem slows the water just enough to let another grain of silt settle.</p></article></main>
+<script type="module">
+const el = id => document.getElementById(id)
+el("size").onclick=e=>{
+ const large=el("note").dataset.size!=="large"
+ el("note").dataset.size=large?"large":"normal"
+ e.target.setAttribute("aria-pressed",String(large))
+ e.target.textContent=large?"Standard text":"Larger text"
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Replenishment · North Desk</title>
+<link rel="stylesheet" href="surfaces.css">
+
+</head>
+<body>
+<header><strong>North Desk</strong><span>Warehouse 03 · Aisle D</span></header>
+<main>
+<div class="meta">Stock review / Today at 07:45</div>
+<h1>Replenishment</h1>
+<div class="row"><p>Orders cover the gap between available and minimum stock.</p><label><input id="short" type="checkbox">Only shortages</label></div>
+<table><thead><tr><th scope="col">Material</th><th>On hand</th><th>Min.</th><th>Status</th></tr></thead>
+<tbody>
+<tr><th scope="row">Canvas · A17</th><td>8</td><td>20</td><td id="a">12 short</td></tr>
+<tr id="available"><th scope="row">Ink · C21</th><td>34</td><td>12</td><td>In stock</td></tr>
+<tr><th scope="row">Linen · B04</th><td>3</td><td>10</td><td id="b">7 short</td></tr>
+</tbody></table>
+<button type="button" class="primary" id="order">Request replenishment</button>
+<output id="result">2 materials below minimum</output>
+</main>
+<script type="module">
+const el = id => document.getElementById(id)
+el("short").onchange=e=>{el("available").hidden=e.target.checked}
+let retry=false
+el("order").onclick=()=>{
+ el("a").textContent="Requested"
+ el("b").textContent=retry?"Requested":"Blocked"
+ el("result").textContent=retry?"2 requested · 0 blocked":"1 requested · 1 blocked by supplier"
+ el("order").textContent=retry?"All requests sent":"Retry blocked item"
+ el("order").disabled=retry
+ retry=true
+}
+</script>
+</body>
+</html>

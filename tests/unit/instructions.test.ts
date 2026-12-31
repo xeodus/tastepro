@@ -53,3 +53,8 @@ describe("server instructions", () => {
     expect(SKILL_MARKDOWN).toMatch(/not bundled with TastePro/i);
   });
 });
+it("teaches continuity and limits invocation to UI work", () => {
+  expect(SERVER_INSTRUCTIONS).toContain("continuity");
+  expect(SERVER_INSTRUCTIONS).toContain("unrelated");
+  expect(SKILL_MARKDOWN).toContain("experience");
+});

@@ -1,5 +1,7 @@
 export const SERVER_INSTRUCTIONS = `TastePro provides offline UI guidance for coding agents. Use it for interface work on web, iOS and Android.
 
+Skip unrelated backend work. Pass the returned continuity object as previous when extending a related screen. Resolve conflicts before adopting a recommendation.
+
 1. Inspect local components, tokens, navigation and representative screens. Call taste_design with the task, platform, mode and a sanitized summary of existing constraints.
 2. Preserve the existing system when extending it. For a new interface choose one direction. Use taste_search to explore and taste_get to read the evidence behind a decision.
 3. Implement realistic states and recovery. Render and exercise the result, including narrow layouts and assistive input. Correct failures and inspect again. For review requests report observations without editing.
@@ -25,7 +27,7 @@ TastePro is a read-only MCP server for coding agents: design taste, domain playb
 
 ## Design workflow
 
-Start with taste_design. Supply the brief, platform, surface and mode. Include relevant design tokens, components, audience, constraints and stack under context. Never send credentials, private customer records or whole repositories. Pass previous snapshot and ids for continuity. Ask for alternatives only when needed.
+Start with taste_design. Supply the brief, platform, surface and mode. Include relevant design tokens, components, audience, constraints and stack under context. Never send credentials, private customer records or whole repositories. Include device, input, experience, density, navigation, locale, motion, direction, accessibility and preserve under context when relevant. Pass the returned continuity object as previous across related screens. Respect omitted fields and ask for detail if needed. Ask for alternatives only when needed.
 
 ### \`taste_search\`
 

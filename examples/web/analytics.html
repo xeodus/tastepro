@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monthly activity · North Desk</title>
+<link rel="stylesheet" href="surfaces.css">
+
+</head>
+<body>
+<header><strong>North Desk</strong><span>April / Store 04</span></header>
+<main>
+<h1>Monthly activity</h1>
+<div class="row"><div><button type="button" aria-pressed="true" id="sales">Sales</button> <button type="button" aria-pressed="false" id="returns">Returns</button></div><span>Compared with March</span></div>
+<output id="summary" class="metric"></output>
+<div id="bars" class="bars" aria-hidden="true"></div>
+<p class="meta line">April · Weeks 1–4 · Count per week</p>
+<details class="line"><summary>Weekly values</summary><table><thead><tr><th>Period</th><th id="unit">Sales</th></tr></thead><tbody id="data"></tbody></table></details>
+</main>
+<script type="module">
+const el = id => document.getElementById(id)
+function show(returns){
+ const data=returns?[1,3,2,2]:[42,36,55,49]
+ el("sales").setAttribute("aria-pressed",String(!returns))
+ el("returns").setAttribute("aria-pressed",String(returns))
+ el("unit").textContent=returns?"Returns":"Sales"
+ el("summary").textContent=returns?"8 returns · 2 fewer than March":"182 sales · 16 more than March"
+ el("bars").replaceChildren()
+ el("data").replaceChildren()
+ data.forEach((n,i)=>{
+ const bar=document.createElement("span")
+ bar.style.height=`${n/Math.max(...data)*90}%`
+ bar.textContent=n
+ el("bars").append(bar)
+ const row=el("data").insertRow()
+ row.insertCell().textContent=`Week ${i+1}`
+ row.insertCell().textContent=n
+ })
+}
+el("sales").onclick=()=>show(false)
+el("returns").onclick=()=>show(true)
+show(false)
+</script>
+</body>
+</html>

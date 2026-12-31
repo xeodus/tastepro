@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring edition · Field Press</title>
+<link rel="stylesheet" href="surfaces.css">
+
+</head>
+<body>
+<header><strong>Field Press</strong><span>Publication settings</span></header>
+<main class="sheet">
+<p class="meta">Issue 12 / Published</p><h1>Spring edition</h1>
+<p class="line">Archiving removes the edition from public search. Subscribers retain access to their downloads.</p>
+<output id="state">Visible in the public index</output>
+<button type="button" id="archive">Archive edition</button>
+<dialog id="confirm" aria-labelledby="title"><h2 id="title">Remove Spring from public search?</h2>
+<p>The 18 articles will remain in your library. You can restore them at any time.</p>
+<form method="dialog" class="row"><button type="submit" value="cancel" autofocus>Cancel</button><button type="submit" class="primary" value="archive">Confirm archive</button></form></dialog>
+</main>
+<script type="module">
+const el = id => document.getElementById(id)
+let archived=false
+const modal=el("confirm")
+const action=el("archive")
+action.onclick=()=>{
+ if(archived){archived=false;action.textContent="Archive edition";el("state").textContent="Edition restored";return}
+ modal.returnValue=""
+ modal.showModal()
+}
+modal.onclose=()=>{
+ if(modal.open)return
+ if(modal.returnValue==="archive"){archived=true;action.textContent="Undo archive";el("state").textContent="Archived"}
+ action.focus()
+}
+</script>
+</body>
+</html>

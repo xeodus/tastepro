@@ -7,6 +7,7 @@ struct NorthDesk: App {
             TabView {
                 Inbox().tabItem { Label("Inbox", systemImage: "tray") }
                 Ledger().tabItem { Label("Settlement", systemImage: "list.bullet.rectangle") }
+                Workspace().tabItem { Label("Workspace", systemImage: "square.grid.2x2") }
             }
         }
     }
@@ -41,7 +42,7 @@ struct Inbox: View {
                         Text(ticket.name).foregroundStyle(.secondary)
                         if !ticket.draft.isEmpty { Text("Draft").font(.caption) }
                     }
-                }
+                }.accessibilityIdentifier("ticket-\(ticket.id)")
             }.navigationTitle("Support inbox")
         } detail: {
             if let id = selected, let i = tickets.firstIndex(where: { $0.id == id }) {
@@ -59,6 +60,7 @@ struct Inbox: View {
                 .safeAreaInset(edge: .bottom) {
                     VStack {
                         TextField("Reply", text: $tickets[i].draft, axis: .vertical)
+                            .accessibilityIdentifier("draft")
                             .lineLimit(1...4).textFieldStyle(.roundedBorder)
                         Button("Send reply") {
                             if offline {
@@ -106,5 +108,119 @@ struct Ledger: View {
                 }
             }.navigationTitle("Settlement")
         }
+    }
+}
+
+struct Workspace: View {
+    var body: some View {
+        NavigationStack {
+            List {
+                NavigationLink("Inventory") { StockReview() }
+                NavigationLink("Checkout") { Pickup() }
+                NavigationLink("Account") { PlanChange() }
+                NavigationLink("Analytics") { Activity() }
+            }.navigationTitle("Workspace")
+        }
+    }
+}
+
+struct StockReview: View {
+    @State private var shortages = true
+    @State private var attempts = 0
+    var body: some View {
+        List {
+            Toggle("Only shortages", isOn: $shortages)
+            Section("Warehouse 03 · Aisle D") {
+                LabeledContent("Canvas · A17", value: attempts == 0 ? "12 short" : "Requested")
+                if !shortages { LabeledContent("Ink · C21", value: "34 in stock") }
+                LabeledContent("Linen · B04", value: ["7 short", "Blocked", "Requested"][attempts])
+            }
+            if attempts < 2 {
+                Button(attempts == 0 ? "Request stock" : "Retry blocked item") {
+                    attempts = min(attempts + 1, 2)
+                }
+            }
+            Text(["2 below minimum", "1 requested · 1 blocked by supplier", "2 requested · 0 blocked"][attempts])
+                .accessibilityIdentifier("stock-status")
+        }.navigationTitle("Inventory")
+    }
+}
+
+struct Pickup: View {
+    @State private var name = ""
+    @State private var error = false
+    @State private var review = false
+    @State private var confirmed = false
+    var body: some View {
+        Form {
+            Section("Harbour Yard · Saturday, 10–12") {
+                LabeledContent("Field notebook × 2", value: "$28")
+                Text("Pay at collection. Bring matching ID.")
+            }
+            if confirmed {
+                Text("Reserved for \(name) · R-141")
+            } else if review {
+                LabeledContent("Collecting", value: name)
+                Button("Edit name") { review = false }
+                Button("Confirm pickup") { confirmed = true }
+            } else {
+                TextField("Collection name", text: $name).textContentType(.name)
+                if error { Text("Enter a collection name.").foregroundStyle(.red) }
+                Button("Review order") {
+                    name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    error = name.isEmpty
+                    review = !error
+                }
+            }
+        }.navigationTitle("Checkout")
+    }
+}
+
+struct PlanChange: View {
+    @State private var released = false
+    @State private var review = false
+    @State private var status = "Your new monthly price starts on 1 May."
+    @State private var confirmed = false
+    var body: some View {
+        Form {
+            Section("Forge & Finch") {
+                LabeledContent("Collective", value: "$42 / month")
+                LabeledContent("Studio · max 5 seats", value: "$24 / month")
+                LabeledContent("Seats assigned", value: released ? "5" : "6")
+            }
+            Text(status)
+            if !confirmed {
+                Button(released ? "Undo release" : "Release unused seat") {
+                    released.toggle()
+                    review = false
+                    status = "Review the updated seat count."
+                }
+                Button(review ? "Confirm change" : "Review change") {
+                    if !released { status = "Remove one seat before switching to Studio." }
+                    else if review { confirmed = true; status = "Studio starts 1 May · $24 per month" }
+                    else { review = true; status = "Confirm 5 seats at $24 per month." }
+                }
+            }
+        }.navigationTitle("Account")
+    }
+}
+
+struct Activity: View {
+    @State private var returns = false
+    private var values: [Int] { returns ? [1, 3, 2, 2] : [42, 36, 55, 49] }
+    var body: some View {
+        List {
+            Picker("Measure", selection: $returns) {
+                Text("Sales").tag(false)
+                Text("Returns").tag(true)
+            }.pickerStyle(.segmented)
+            Text(returns ? "8 returns · 2 fewer than March" : "182 sales · 16 more than March")
+                .font(.headline).monospacedDigit()
+            Section("April · Weekly counts") {
+                ForEach(0..<4, id: \.self) { index in
+                    LabeledContent("Week \(index + 1)", value: String(values[index]))
+                }
+            }
+        }.navigationTitle("Analytics")
     }
 }
