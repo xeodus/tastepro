@@ -88,6 +88,11 @@ alone cannot qualify either platform.
 
 ## Independent client study
 
+Start with the [local rehearsal and blind review app](rehearsal.md).
+The six web jobs are separate from both rounds below. The staged HTML
+workflow supports all three studies and withholds reserve assignments
+until a disagreement. Use it for reviewer distribution.
+
 Start with `bun run eval:preflight --trial`, then `bun run eval:plan --trial`
 and `bun run eval:run --trial`. The last command only stages 18 private
 request directories. No model or paid services are invoked. Keep

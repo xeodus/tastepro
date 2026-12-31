@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" class="THEME"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field Press</title>
+<style>
+*{box-sizing:border-box}body{--paper:#fcf8e9;--ink:#1d271e;--accent:#af300e;--rule:#c3bfac;--soft:#f4eeda;background:var(--paper);color:var(--ink);font:14px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;margin:0;padding:3.8vw 5vw 5vw}
+body.B{--paper:#f4f5ff;--ink:#1e204e;--accent:#3732bf;--rule:#cdd0ef;--soft:#e2e5ff}
+.dark body{--paper:#202522;--ink:#f6f3e6;--rule:#525750;--accent:#ff9e78;--soft:#303732}
+.dark body.B{--paper:#17182f;--ink:#f2f3ff;--rule:#4c5074;--accent:#bbbaff;--soft:#292b49}
+header,article,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font-weight:750;letter-spacing:-.04em;font-size:17px}
+small{font:600 11px ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase}
+main{margin:3vw 0;display:grid;grid-template-columns:1fr 45%;align-items:center;gap:3vw}
+svg{display:block;width:100%}
+h1{font:normal 8.2vw/.96 Georgia,serif;letter-spacing:-.06em;margin:1.5vw 0 2.4vw}
+em{color:var(--accent)}p{margin:0}strong{display:block;font-size:16px;margin-bottom:3px}
+article{border-top:1px solid var(--rule);padding:13px 0}
+button{color:var(--paper);background:var(--ink);border:1px solid var(--ink);font:600 13px system-ui;border-radius:2px;min-height:38px;min-width:90px;padding:6px 13px;cursor:pointer}
+button:hover{opacity:.8}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.full{color:var(--ink);background:transparent;border-color:var(--rule)}
+output{font-size:14px;color:var(--accent);display:block;font-weight:600}
+output:not(:empty){padding:10px;background:var(--soft);margin:0 0 10px}
+.B main{grid-template-columns:41% auto;gap:5vw;margin-block:3.5vw}
+.B h1{font:800 6.8vw/.99 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.055em}
+.B em{font-style:normal}
+.B button{border-radius:30px}
+.B article{padding:13px 16px;border:1px solid var(--rule);border-radius:14px;margin-top:8px}
+.B #red,.A #blue{display:none}
+.B svg{border-radius:14px;grid-area:1/1}
+.B #info{grid-area:1/2}
+footer{margin-top:15px;font-size:12px}
+@media(max-width:430px){main,.B main{grid-template-columns:1fr 39%;margin:22px 0} .B main{grid-template-columns:35% 1fr}h1{font-size:10vw}.B h1{font-size:8.4vw}small{font-size:10px}article,.B article{padding:12px 6px}strong{font-size:14px}body{font-size:13px}header{font-size:15px}button{min-width:73px} }
+</style>
+<body class="SIDE">
+<header>Field Press <small>Open studio &nbsp; / &nbsp; June 14–15</small></header>
+<main>
+<div id="info"><small>Summer programme</small><h1>Ink in<br><em>motion</em></h1><p>Print your first edition.<br>Free entry · Materials included</p></div>
+<svg viewBox="0 0 300 235" role="img" aria-label="Geometric two-colour screenprint">
+<defs>
+<pattern id="lines" patternUnits="userSpaceOnUse" width="8" height="7" patternTransform="rotate(-18)"><rect width="8" height="4" fill="#172d22"/></pattern>
+<pattern id="arches" patternUnits="userSpaceOnUse" width="16" height="16" patternTransform="rotate(36)"><rect width="8" height="16" fill="#27279c"/></pattern>
+</defs>
+<g id="red"><rect width="300" height="235" fill="#e7d6ae"/><circle cx="191" cy="91" r="79" fill="#f14b21"/><path d="M0 65Q52 17 128 137T300 92V235H0Z" fill="url(#lines)"/><path d="M0 154Q66 108 136 186T300 130V235H0Z" fill="#172d22"/><circle cx="45" cy="191" r="13" fill="#f9dfb8"/></g>
+<g id="blue"><rect width="300" height="235" fill="#b7b4ff"/><circle cx="228" cy="23" r="117" fill="#252392"/><path d="M0 87Q99 -24 180 104T300 89V235H0Z" fill="#fb9673"/><circle cx="95" cy="139" r="95" fill="url(#arches)"/><path d="M161 235V211A70 70 0 0 1 301 211V235" fill="#ffeaab"/></g>
+</svg></main>
+<article><div><strong>Sat 14 &nbsp;·&nbsp; Block printing</strong>10 am &nbsp; / &nbsp; Second floor · Stairs</div><button type="button" class="full">Full</button></article>
+<output aria-live="polite" id="message"></output>
+<article><div><strong>Sun 15 &nbsp;·&nbsp; Screen printing</strong>11 am &nbsp; / &nbsp; Ground floor · Step-free</div><button type="button" id="book">Reserve</button></article>
+<footer>12 Foundry Lane <span>All levels welcome</span></footer>
+<script>
+const msg=document.getElementById("message"),book=document.getElementById("book");
+document.querySelector(".full").onclick=()=>{msg.textContent="Saturday is full. Try Sunday at 11 am for step-free access.";book.focus();};
+book.onclick=()=>{const reserve=book.textContent==="Reserve";msg.textContent=reserve?"Reserved for Sunday at 11 am · Ground floor.":"Reservation cancelled.";book.textContent=reserve?"Cancel":"Reserve";};
+</script></body></html>

@@ -138,3 +138,20 @@ it("reserves the final seat for disagreements and reports results by platform an
   expect(result.strata).toHaveLength(6);
   expect(result.strata.every((s) => s.comparisons === 2)).toBe(true);
 });
+
+it("scores a separate six-run web rehearsal without accepting incomplete trial evidence", () => {
+  const plan = planPilot(true, true);
+  expect(plan.runs).toHaveLength(6);
+  expect(new Set(plan.runs.map((r) => r.platform))).toEqual(new Set(["web"]));
+  expect(plan.pairs).toHaveLength(4);
+  const rows = plan.runs.map(({ id }) => ({
+    id,
+    invoked: false,
+    success: false,
+    tokens: 0,
+    costUSD: 0,
+    seconds: 1,
+  }));
+  expect(summarizePilot(plan, rows, []).strata).toHaveLength(2);
+  expect(() => summarizePilot({ ...plan, webOnly: false }, rows, [])).toThrow();
+});

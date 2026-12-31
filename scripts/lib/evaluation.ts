@@ -34,10 +34,15 @@ function shuffled<T>(values: T[]) {
   }
   return values;
 }
-export function planPilot(trial = false) {
+export function planPilot(trial = false, webOnly = false) {
+  if (webOnly && !trial) throw Error("Web rehearsal requires trial mode");
   const runs = [];
   const pairs = [];
-  for (const [platform, brief] of trial ? tasks.filter((_, i) => i % 2 === 0) : tasks) {
+  for (const [platform, brief] of webOnly
+    ? tasks.slice(0, 1)
+    : trial
+      ? tasks.filter((_, i) => i % 2 === 0)
+      : tasks) {
     for (const client of ["codex", "claude-code"]) {
       for (const repeat of trial ? [1] : [1, 2]) {
         const group = (["candidate", "legacy", "unaided"] as const).map((arm) => ({
@@ -73,7 +78,7 @@ export function planPilot(trial = false) {
       right: randomUUID(),
     })),
   );
-  return { trial, runs: shuffled(runs), pairs: shuffled(pairs), review, assignments };
+  return { trial, webOnly, runs: shuffled(runs), pairs: shuffled(pairs), review, assignments };
 }
 const outcome = z.object({
   id: z.string().uuid(),
@@ -96,7 +101,7 @@ export function summarizePilot(
   validatePlan(plan);
   const outcomes = z.array(outcome).parse(rawOutcomes);
   const votes = z.array(vote).parse(rawVotes);
-  const count = plan.trial ? 18 : 72;
+  const count = plan.webOnly ? 6 : plan.trial ? 18 : 72;
   const jobs = new Map<string, (typeof plan.runs)[number]>(plan.runs.map((r) => [r.id, r]));
   const pairIds = new Set<string>(plan.pairs.map((p) => p.id));
   if (pairIds.size !== plan.pairs.length || votes.some((v) => !pairIds.has(v.id)))
@@ -196,6 +201,7 @@ export function summarizePilot(
   });
   return {
     pilotOnly: true,
+    webRehearsal: Boolean(plan.webOnly),
     strata: Array.from(strata.values(), ({ client, platform, legacy, unaided }) => ({
       client,
       platform,
@@ -217,11 +223,15 @@ export function validatePlan(p: PilotPlan) {
         JSON.stringify([brief, platform, client, arm, repeat]),
       )
       .sort();
-  if (JSON.stringify(inventory(p.runs)) !== JSON.stringify(inventory(planPilot(p.trial).runs)))
+  if (
+    JSON.stringify(inventory(p.runs)) !==
+    JSON.stringify(inventory(planPilot(p.trial, p.webOnly).runs))
+  )
     throw Error("Run assignment mismatch");
   const runIds = new Set(p.runs.map((r) => z.string().uuid().parse(r.id)));
   const aliases = new Set<string>(runIds);
   const distinct = new Set<string>();
+  const comparisons = new Set<string>();
   const seen = new Set<string>();
   if (
     p.review.length !== p.pairs.length ||
@@ -233,6 +243,19 @@ export function validatePlan(p: PilotPlan) {
     const raw = p.pairs.find((row) => row.id === pair.id);
     if (!raw || distinct.has(pair.id) || pair.brief !== raw.brief || pair.platform !== raw.platform)
       throw Error("Invalid blind pair");
+    const a = p.runs.find((r) => r.id === raw.left);
+    const b = p.runs.find((r) => r.id === raw.right);
+    if (
+      !a ||
+      !b ||
+      a.client !== b.client ||
+      a.repeat !== b.repeat ||
+      (a.arm === "candidate") === (b.arm === "candidate")
+    )
+      throw Error("Mismatched comparison");
+    const control = a.arm === "candidate" ? b.id : a.id;
+    if (comparisons.has(control)) throw Error("Duplicate control");
+    comparisons.add(control);
     distinct.add(pair.id);
     for (const value of [pair.left, pair.right, pair.id]) {
       if (aliases.has(value)) throw Error("Reused alias");

@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { z } from "zod";
 import { createTasteProContext, VERSION } from "../src/index.js";
 import { type PilotPlan, planPilot, summarizePilot, validatePlan } from "./lib/evaluation.js";
+import { cleanImage, validateOutcomes } from "./lib/review.js";
 
 const action = process.argv[2];
 const trial = process.argv.includes("--trial");
@@ -41,6 +41,7 @@ if (action === "preflight") {
     manifest.version !== VERSION ||
     manifest.snapshot !== snapshot ||
     manifest.hash !== hash(JSON.stringify(plan)) ||
+    plan.webOnly ||
     plan.trial !== trial
   )
     throw Error("Stale or changed plan");
@@ -65,42 +66,7 @@ if (action === "preflight") {
       "Staged isolated inputs only. No model execution or spending. Supply independently executed outcomes.",
     );
   } else {
-    const outcomes = z
-      .array(
-        z
-          .object({
-            id: z.string().uuid(),
-            success: z.boolean(),
-            invoked: z.boolean(),
-            tokens: z.number().int().nonnegative(),
-            costUSD: z.literal(0),
-            seconds: z.number().nonnegative(),
-            clientVersion: z.string().min(1),
-            model: z.string().min(1),
-            fixture: z.string().min(1),
-            diagnosis: z.string().min(1),
-          })
-          .strict(),
-      )
-      .parse(await load("outcomes.json"));
-    if (
-      outcomes.length !== plan.runs.length ||
-      new Set(outcomes.map((o) => o.id)).size !== plan.runs.length
-    )
-      throw Error("Incomplete outcomes");
-    const byId = (id: string) => {
-      const row = outcomes.find((o) => o.id === id);
-      if (!row) throw Error("Missing outcome");
-      return row;
-    };
-    for (const r of plan.runs)
-      if (byId(r.id).invoked && r.arm === "unaided") throw Error("Contaminated control");
-    for (const p of plan.pairs) {
-      const a = byId(p.left),
-        b = byId(p.right);
-      if (a.model !== b.model || a.clientVersion !== b.clientVersion || a.fixture !== b.fixture)
-        throw Error("Mismatched environment");
-    }
+    const { outcomes, byId } = validateOutcomes(plan, await load("outcomes.json"));
     if (action === "verify") console.info("Validated outcome metadata", outcomes.length);
     else if (action === "blind") {
       const panels = new Map<string, Array<(typeof plan.review)[number] & { role: string }>>();
@@ -118,24 +84,8 @@ if (action === "preflight") {
           ]);
           for (const side of ["left", "right"] as const) {
             const bytes = await readFile(join(root, raw[side], "review.png"));
-            // Only accept manually inspected captures. Remove ancillary PNG metadata.
-            const parts = [bytes.subarray(0, 8)];
-            if (parts[0]!.toString("hex") !== "89504e470d0a1a0a") throw Error("Expected PNG");
-            const chunks: string[] = [];
-            for (let i = 8; i < bytes.length; ) {
-              const n = bytes.readUInt32BE(i) + 12;
-              if (i + n > bytes.length) throw Error("Incomplete PNG");
-              const name = bytes.toString("ascii", i + 4, i + 8);
-              if (["IHDR", "PLTE", "tRNS", "IDAT", "IEND"].includes(name)) {
-                parts.push(bytes.subarray(i, i + n));
-                chunks.push(name);
-              }
-              i += n;
-            }
-            if (chunks[0] !== "IHDR" || !chunks.includes("IDAT") || chunks.at(-1) !== "IEND")
-              throw Error("Invalid PNG");
             const dest = join(dir, `${p[side]}.png`);
-            const png = Buffer.concat(parts);
+            const png = cleanImage(bytes);
             try {
               await writeFile(dest, png, { flag: "wx", mode: 0o600 });
             } catch (e) {
