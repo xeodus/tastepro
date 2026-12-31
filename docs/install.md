@@ -4,6 +4,10 @@ TastePro is a local stdio server. It needs no account, no API key, and no
 network access at runtime. Node.js 22 or newer is required for the npm package;
 the standalone binary needs no runtime at all.
 
+These commands use the stable npm channel. For the 2.x candidate use the
+[local build](../README.md#local-200-alpha1-candidate) and check for
+`taste_design` in tool discovery.
+
 ## One line per client
 
 | Client         | Command                                                                                                  |

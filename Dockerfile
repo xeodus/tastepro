@@ -52,6 +52,10 @@ COPY LICENSE NOTICE ATTRIBUTION.md README.md ./
 # access to the content and write access to /tmp (tmpfs in Compose).
 USER bun
 
+FROM runtime AS stdio
+CMD ["bun", "dist/cli.js", "--stdio"]
+
+FROM runtime AS http
 EXPOSE 3000
 STOPSIGNAL SIGTERM
 

@@ -1,6 +1,10 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import {
+  createMcpHandler,
+  isLegacyRequest,
+  type McpServer,
+  WebStandardStreamableHTTPServerTransport,
+} from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { VERSION } from "../version.js";
@@ -40,6 +44,7 @@ export interface HttpAppOptions {
 }
 
 interface Session {
+  authorization?: string;
   id: string;
   transport: WebStandardStreamableHTTPServerTransport;
   server: McpServer;
@@ -141,6 +146,8 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
         "Authorization",
         "Mcp-Session-Id",
         "Mcp-Protocol-Version",
+        "Mcp-Method",
+        "Mcp-Name",
         "Last-Event-ID",
       ],
       exposeHeaders: ["Mcp-Session-Id"],
@@ -255,6 +262,18 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
     }
   }
 
+  function authorization(request: Request) {
+    const principal = principals.get(request);
+    return principal
+      ? JSON.stringify([principal.subject, [...principal.scopes].sort()])
+      : undefined;
+  }
+
+  function currentSession(id: string, request: Request) {
+    const session = sessions.get(id);
+    return session?.authorization === authorization(request) ? session : undefined;
+  }
+
   async function createSession(principal?: OAuthPrincipal): Promise<{
     transport: WebStandardStreamableHTTPServerTransport;
     server: McpServer;
@@ -328,8 +347,29 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
     }),
   );
 
+  let readiness: Promise<void> | undefined;
+  async function verifySnapshot() {
+    const loader = options.context.loader;
+    const [catalog, stats] = await Promise.all([loader.catalog(), loader.stats()]);
+    if (!catalog.length || catalog.length !== stats.catalogEntries)
+      throw new Error("Catalog size mismatch");
+    const ids = new Set(
+      (
+        await Promise.all(
+          [...new Set(catalog.map((c) => c.kind))].map((kind) => loader.packs(kind)),
+        )
+      )
+        .flat()
+        .map((item) => item.id),
+    );
+    if (catalog.some((card) => !ids.has(card.id))) throw new Error("Missing catalog pack");
+  }
   async function health(c: any) {
     try {
+      if (c.req.path === "/readyz") {
+        readiness ??= verifySnapshot();
+        await readiness;
+      }
       const stats = await options.context.loader.stats();
       return c.json({
         status: "ok",
@@ -352,7 +392,7 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
       return c.json(
         {
           status: "error",
-          message: error instanceof Error ? error.message : String(error),
+          message: "Content unavailable",
         },
         503,
       );
@@ -368,14 +408,30 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
     app.get("/.well-known/oauth-protected-resource/mcp", (c) => c.json(metadata));
   }
 
+  const modern = createMcpHandler(
+    ({ requestInfo }) => {
+      const principal = requestInfo ? principals.get(requestInfo) : undefined;
+      if (verifier && !principal) throw new Error("Missing verified principal");
+      return createTasteProServer({
+        context: options.context,
+        audit: options.audit,
+        auth: principal ? { scopes: principal.scopes } : undefined,
+      });
+    },
+    { legacy: "reject", maxRequestBodySize: MAX_BODY_BYTES },
+  );
+
   app.post("/mcp", async (c) => {
+    const req = c.req.raw;
+    if (!(await isLegacyRequest(req, undefined, { maxRequestBodySize: MAX_BODY_BYTES })))
+      return modern.fetch(req);
     if (sessionMode === "stateless") {
       return handleStateless(c);
     }
 
     const sessionId = c.req.header("mcp-session-id");
     if (sessionId) {
-      const session = sessions.get(sessionId);
+      const session = currentSession(sessionId, c.req.raw);
       if (!session) return sessionNotFound(c);
       session.lastSeen = Date.now();
       return session.transport.handleRequest(c.req.raw);
@@ -387,6 +443,7 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
       if (transport.sessionId) {
         const session: Session = {
           id: transport.sessionId,
+          authorization: authorization(c.req.raw),
           transport,
           server,
           lastSeen: Date.now(),
@@ -412,7 +469,7 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
     }
     const sessionId = c.req.header("mcp-session-id");
     if (!sessionId) return badRequest(c, "Mcp-Session-Id header is required for GET streams.");
-    const session = sessions.get(sessionId);
+    const session = currentSession(sessionId, c.req.raw);
     if (!session) return sessionNotFound(c);
     session.lastSeen = Date.now();
     return session.transport.handleRequest(c.req.raw);
@@ -424,7 +481,7 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
     }
     const sessionId = c.req.header("mcp-session-id");
     if (!sessionId) return badRequest(c, "Mcp-Session-Id header is required to close a session.");
-    const session = sessions.get(sessionId);
+    const session = currentSession(sessionId, c.req.raw);
     if (!session) return sessionNotFound(c);
     const response = await session.transport.handleRequest(c.req.raw);
     sessions.delete(sessionId);
@@ -463,6 +520,7 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
     close: async () => {
       if (closed) return;
       closed = true;
+      await modern.close();
       clearInterval(cleanup);
       await Promise.all([...sessions.keys()].map((id) => closeSession(id)));
     },

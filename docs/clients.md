@@ -26,7 +26,7 @@ Edit the config file:
 }
 ```
 
-Restart Claude Desktop. Four tools should appear: `taste_search`, `taste_get`,
+Restart Claude Desktop. The stable 1.3 CLI exposes `taste_search`, `taste_get`,
 `taste_guidelines`, and `taste_audit`.
 
 ## Claude Code
@@ -201,7 +201,8 @@ anonymous.
 - For HTTP, the URL ends in `/mcp`, not `/`.
 - For HTTP with auth, every `/mcp` request carries the `Authorization` header.
 - The client tolerates a stateless server with no session id.
-- The client shows four tools; `taste_audit` is absent on explicitly anonymous
+- The 2.x CLI adds `taste_design` for five default tools. The optional
+  `taste_audit` is absent on explicitly anonymous
   hosted endpoints and requires `tastepro:audit` under OAuth.
 
 If a tool call fails, run `npx -y tastepro info` and check `/healthz` first.

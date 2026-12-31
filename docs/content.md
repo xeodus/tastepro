@@ -157,7 +157,7 @@ The 40-domain map. Each entry has:
 
 - `family` groups domains for fallback: `software`, `product`, `commerce`,
   `creative`, `services`, `society`, `science`.
-- `launchTier` marks the 15 domains with authored playbooks.
+- `launchTier` marks the 15 original launch domains. All 40 now have seed playbooks.
 - `depth` is `taxonomy`, `seed`, or `playbook`.
 - `status` is `available` or `planned`.
 - `aliases` drive query-to-domain inference. Prefer multi-word aliases for
@@ -311,7 +311,7 @@ large diff may mean an upstream pin moved or a parser changed.
 bun run ingest            # fetch missing sources, transform, write generated content
 bun run ingest -- --refresh   # ignore the cache and re-fetch everything
 bun run ingest:offline    # use .cache/sources only; fail if something is missing
-bun run sources:update    # check the four pins for newer commits
+bun run sources:update    # check the source pins for newer commits
 bun run sources:update -- --write  # advance the pins (review the diff)
 ```
 
@@ -343,18 +343,18 @@ Errors fail the ingest.
 - every catalog entry parses and ids are unique;
 - catalog counts match stats and the expected counts;
 - the content hash recomputes from the catalog, full pack files, reference
-  bodies, and source pins;
+  bodies, stable source metadata, license bytes and source pins;
 - each kind file contains only its kind and every pack parses;
 - provenance fields and source pins are valid;
 - every reference body exists, stays inside the content directory, and is
   non-empty;
-- every domain has aliases/family; launch-tier domains have playbooks;
+- every domain has aliases/family; all 40 domains have playbooks;
 - every playbook has non-empty sections, a real `liveThing`, and known
   recommended direction/palette/section ids;
 - every guideline has a category, severity, source path, and positive line;
 - brands marked complete have colors, typography, rounded, spacing, and
   component tokens; incomplete brands explain why;
-- license files exist for all four upstream sources.
+- license files exist for all pinned upstream sources.
 
 The validator exits non-zero on any error. Warnings do not fail the build.
 

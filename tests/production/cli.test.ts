@@ -286,3 +286,58 @@ describe("CLI", () => {
     expect(exit.code).toBe(0);
   });
 });
+
+it("preserves the failure policy across the display limit in text and JSON", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "tastepro-threshold-"));
+  const file = join(dir, "page.html");
+  try {
+    for (const count of [24, 25, 26]) {
+      await writeFile(
+        file,
+        '<meta name="viewport" content="user-scalable=no">' +
+          Array.from({ length: count }, (_, i) => `<img src="/${i}">`).join(""),
+      );
+      for (const mode of [[], ["--json"]]) {
+        const result = await run([
+          "audit",
+          file,
+          "--max-tokens",
+          "256",
+          "--fail-on",
+          "error",
+          ...mode,
+        ]);
+        expect(result.code, result.stderr).toBe(1);
+        expect(result.stdout).toContain("guideline/anti-patterns-user-scalable");
+        if (mode.length)
+          expect(JSON.parse(result.stdout).summary).toEqual({
+            errors: 1,
+            warnings: count * 2,
+            infos: 0,
+          });
+      }
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+it("matches full reference bytes by default and exposes native design guidance", async () => {
+  const ref = await run(["get", "reference/taste-skill-skill", "--include-body"]);
+  const pack = JSON.parse(ref.stdout).packs[0];
+  expect(pack.bodyTruncated).toBe(false);
+  expect(pack.body).toBe(readFileSync(join("content", pack.bodyPath), "utf8"));
+  const design = await run([
+    "design",
+    "support inbox",
+    "--platform",
+    "ios",
+    "--context",
+    '{"components":["TicketRow"]}',
+  ]);
+  expect(JSON.parse(design.stdout)).toMatchObject({
+    task: "Support triage",
+    mode: "extend",
+    platform: "ios",
+    reuse: ["TicketRow"],
+  });
+});

@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inbox · North Desk</title><link rel="stylesheet" href="desk.css">
+<header><strong>◩ North Desk</strong><small>Workspace demo · Synthetic data</small></header>
+<div class="row"><h1>Support inbox</h1><span id="notice" role="status"></span><button type="button" id="undo" hidden>Undo</button></div>
+<main data-open="false">
+<nav aria-label="Open tickets" tabindex="-1"></nav>
+<article hidden>
+<button type="button" id="back">All tickets</button>
+<div class="row"><h2 tabindex="-1">Ticket details</h2><button type="button" id="resolve">Resolve</button></div>
+<div id="history" aria-live="polite"></div>
+<label for="reply">Reply</label><textarea id="reply" rows="4"></textarea>
+<footer><label><input type="checkbox" id="outage"> Simulate outage</label><button type="button" id="send" class="primary">Send reply</button></footer>
+<output></output>
+</article>
+</main>
+<script>
+const tickets=[
+ ["Mina Chen","Invoice copy","Urgent · 09:42","Could you resend the invoice for PO 241 with our new billing address?"],
+ ["Eli Ross","Change pickup time","Normal · 09:18","Can we switch Thursday’s collection to 15:30?"],
+ ["Leila Shah","Delivery instructions","Normal · 08:55","Please ask the courier to use the west entrance. Thank you!"]
+].map(([name,title,status,body])=>({name,title,status,body,replies:[],draft:"",done:false}));
+const by=s=>document.querySelector(s);
+const queue=by("nav"),main=by("main"),reply=by("#reply"),heading=by("h2");
+let active=tickets[0],last;
+function show(ticket,open=true){
+ active=ticket;
+ queue.replaceChildren();
+ by("article").hidden=!ticket;
+ main.dataset.open=String(open&&!!ticket);
+ for(const t of tickets.filter(t=>!t.done)){
+  const item=document.createElement("button");
+  for(const [tag,value] of [["small",t.name],["span",t.title],["small",t.status]]){
+   const part=document.createElement(tag);part.textContent=value;item.append(part);
+  }
+  item.setAttribute("aria-current",String(t===ticket)); item.onclick=()=>show(t);queue.append(item);
+ }
+ if(!ticket){queue.textContent="All caught up. No open tickets.";queue.focus();return}
+ heading.textContent=ticket.title;
+ const h=by("#history"); h.replaceChildren();
+ for(const [i,text] of [ticket.body,...ticket.replies].entries()){
+  const sender=document.createElement("strong"),message=document.createElement("p");
+  sender.textContent=i?"You":ticket.name;message.textContent=text;h.append(sender,message);
+ }
+ reply.value=ticket.draft;by("output").textContent="";
+ if(open)heading.focus();
+}
+reply.oninput=()=>{active.draft=reply.value};
+by("#back").onclick=()=>{main.dataset.open="false";queue.querySelector('[aria-current="true"]').focus()};
+by("#resolve").onclick=()=>{
+ last=active;last.done=true;by("#notice").textContent=`Resolved ${last.title}`;
+ by("#undo").hidden=false;show(tickets.find(t=>!t.done),false);queue.focus();
+};
+by("#undo").onclick=()=>{last.done=false;by("#undo").hidden=true;by("#notice").textContent="Ticket restored";show(last)};
+by("#send").onclick=()=>{
+ if(!reply.value.trim()){by("output").textContent="Enter a reply first.";reply.focus();return}
+ if(by("#outage").checked){by("output").textContent="Delivery failed. Draft saved. Reconnect and retry.";return}
+ active.replies.push(reply.value);active.draft="";show(active);by("output").textContent="Reply sent.";reply.focus();
+};
+show(active,false);
+</script></html>

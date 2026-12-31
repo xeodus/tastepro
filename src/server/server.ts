@@ -1,7 +1,12 @@
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult, ReadResourceResult } from "@modelcontextprotocol/sdk/types.js";
+import {
+  type CallToolResult,
+  McpServer,
+  type ReadResourceResult,
+  ResourceTemplate,
+} from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AuditService } from "../core/audit.js";
+import { DesignRequestSchema } from "../core/design.js";
 import {
   CONTENT_KINDS,
   type ContentKind,
@@ -15,7 +20,7 @@ import {
 import { VERSION } from "../version.js";
 import { fetchAuditHtml } from "./audit-fetch.js";
 import type { TasteProContext } from "./context.js";
-import { SERVER_INSTRUCTIONS, SKILL_MARKDOWN } from "./instructions.js";
+import { agentInstructions, skillMarkdown } from "./instructions.js";
 import { hasScope } from "./oauth.js";
 
 /** Scope required to call taste_audit on an auth-gated hosted deployment. */
@@ -35,7 +40,7 @@ export interface ServerAuth {
 }
 
 function textResult(value: unknown): CallToolResult {
-  const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const text = typeof value === "string" ? value : JSON.stringify(value);
   return {
     content: [{ type: "text", text }],
     structuredContent:
@@ -123,7 +128,30 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
   const { context, audit, auth } = options;
   const server = new McpServer(
     { name: "tastepro", version: VERSION },
-    { instructions: SERVER_INSTRUCTIONS },
+    { instructions: agentInstructions(Boolean(audit)) },
+  );
+
+  server.registerTool(
+    "taste_design",
+    {
+      title: "Design or review an interface",
+      description:
+        "Start here for UI design, redesign, components, or review on web, iOS or Android. Supply a brief and safe project conventions. Returns one direction, interaction states, platform guidance, evidence IDs and verification steps. The client renders and inspects the result.",
+      inputSchema: DesignRequestSchema,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async (args) => {
+      try {
+        return textResult(await context.design.recommend(args));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
   );
 
   server.registerTool(
@@ -131,8 +159,8 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
     {
       title: "Search design taste and domain playbooks",
       description:
-        "Search TastePro's catalog of design directions, palettes, type pairings, hero/section blueprints, brand analyses, domain playbooks, and references. Use this first for any visual brief. Returns compact cards with ids; call taste_get for the full pack. Filters: kind, domain, quality, source. Default budget 1400 tokens.",
-      inputSchema: {
+        "Search TastePro's catalog of design directions, palettes, type pairings, hero/section blueprints, brand analyses, domain playbooks, and references. Use for exploration after taste_design. Returns compact cards with ids; call taste_get for the full pack. Filters: kind, domain, quality, source. Default budget 1400 tokens.",
+      inputSchema: z.object({
         query: z
           .string()
           .max(400)
@@ -182,7 +210,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
           .boolean()
           .optional()
           .describe("Include taxonomy-only planned domains. Default true."),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -216,7 +244,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
       title: "Get full design packs by id",
       description:
         "Fetch one or more packs by id after taste_search. Use format=brief for decisions, full/markdown for implementation detail, and json for raw data. For references, includeBody=true returns the entire document. Default budget 2400 tokens.",
-      inputSchema: {
+      inputSchema: z.object({
         ids: z
           .union([z.string().min(1).max(200), z.array(z.string().min(1).max(200)).min(1).max(12)])
           .describe(
@@ -237,7 +265,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
           .boolean()
           .optional()
           .describe("Include the full body of a reference pack instead of an excerpt."),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -273,7 +301,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
       title: "Query the web interface audit rubric",
       description:
         "Query the pinned Vercel Web Interface Guidelines: 104 accessibility, focus, form, animation, typography, content, image, performance, navigation, touch, layout, dark-mode, i18n, hydration, hover, copy, and anti-pattern rules. Use format=markdown for a checklist and severity=error for must-fix issues.",
-      inputSchema: {
+      inputSchema: z.object({
         query: z
           .string()
           .max(300)
@@ -310,7 +338,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
           .max(24_000)
           .optional()
           .describe("Approximate response budget in tokens (default 1800)."),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -346,7 +374,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
         title: "Audit submitted HTML against the web-interface rubric",
         description:
           "Check submitted HTML (or a fetched URL, when the server allows it) against the pinned web-interface guidelines. Returns findings with guideline id, severity, evidence, and a fix, plus an explicit list of what this audit cannot verify. Nothing is stored. URL fetching and browser rendering are server-side opt-ins.",
-        inputSchema: {
+        inputSchema: z.object({
           html: z
             .string()
             .min(1)
@@ -380,7 +408,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
             .max(8_000)
             .optional()
             .describe("Approximate response budget in tokens (default 2000)."),
-        },
+        }),
         annotations: {
           readOnlyHint: true,
           destructiveHint: false,
@@ -398,8 +426,8 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
             );
           }
 
-          let html = args.html;
-          let target = args.target;
+          const html = args.html;
+          const target = args.target;
           if (args.url) {
             if (!audit.allowUrlFetch) {
               return errorResult(
@@ -408,9 +436,18 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
                 ),
               );
             }
-            const fetched = await fetchAuditHtml(args.url);
-            html = fetched.html;
-            target = target ?? fetched.finalUrl;
+            const url = args.url;
+            return textResult(
+              await audit.service.auditDeferred(async () => {
+                const fetched = await fetchAuditHtml(url);
+                return {
+                  html: fetched.html,
+                  target: target ?? fetched.finalUrl,
+                  mode: args.mode ?? "static",
+                  maxTokens: args.maxTokens,
+                };
+              }),
+            );
           }
           if (!html) {
             return errorResult(
@@ -470,7 +507,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
           depth: domain.depth,
           launchTier: domain.launchTier,
         })),
-        next: "Call taste_search with a product, domain, mood, or visual idea. Then taste_get with the chosen ids.",
+        next: "Call taste_design with the user task. Explore with taste_search and retrieve details with taste_get.",
       });
     },
   );
@@ -523,7 +560,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
       mimeType: "text/markdown",
     },
     async (uri) => ({
-      contents: [{ uri: uri.href, mimeType: "text/markdown", text: SKILL_MARKDOWN }],
+      contents: [{ uri: uri.href, mimeType: "text/markdown", text: skillMarkdown(Boolean(audit)) }],
     }),
   );
 
@@ -613,7 +650,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
       title: "Build a design brief",
       description:
         "Create a concrete design brief for a product or page using TastePro domain playbooks, directions, palettes, and type pairings.",
-      argsSchema: {
+      argsSchema: z.object({
         project: z.string().min(1).max(400).describe("What are you building, for whom?"),
         domain: z.string().max(80).optional().describe("Optional domain id or alias."),
         constraints: z
@@ -621,7 +658,7 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
           .max(1_000)
           .optional()
           .describe("Brand, technical, content, or accessibility constraints."),
-      },
+      }),
     },
     async (args) => ({
       description: `Design brief for ${args.project}`,
@@ -636,10 +673,10 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
               args.constraints ? `Constraints: ${args.constraints}` : "",
               "",
               "Work in this order:",
-              "1. Call taste_search with the product and audience. If a domain playbook exists, call taste_get for it.",
-              "2. Choose one direction, one palette, one type pairing, and the hero/sections the page actually needs. Do not blend directions.",
+              "1. Inspect existing conventions. Call taste_design with the task, platform and safe context. Explore alternatives with taste_search only when needed.",
+              "2. Follow one direction. Map navigation, hierarchy, states and recovery to the actual task. Preserve existing components.",
               "3. Call taste_get for the chosen packs (format=brief) and read their ideas, pitfalls, and mobile notes.",
-              "4. Call taste_guidelines for the components you will build; treat error rules as must-fix.",
+              "4. Use taste_guidelines for web. Verify native interactions on the target platform.",
               "5. Return: (a) the argument in one sentence, (b) the content and section plan, (c) the visual system with tokens and type, (d) the interaction/motion plan, (e) the accessibility and audit checklist, (f) the exact TastePro ids and sources used.",
               "",
               "Be specific. Reject generic AI landing-page tropes. Do not impersonate a brand or invent proof.",
@@ -658,14 +695,14 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
       title: "Plan a design audit",
       description:
         "Turn a page, URL, or component into a prioritized audit plan using the web-interface guidelines and TastePro references.",
-      argsSchema: {
+      argsSchema: z.object({
         target: z.string().min(1).max(1_000).describe("URL, file, component, or page description."),
         focus: z
           .string()
           .max(400)
           .optional()
           .describe("Optional focus: accessibility, motion, conversion, mobile, etc."),
-      },
+      }),
     },
     async (args) => ({
       description: `Design audit plan for ${args.target}`,
@@ -679,8 +716,8 @@ export function createTasteProServer(options: CreateServerOptions): McpServer {
               args.focus ? `Focus: ${args.focus}` : "",
               "",
               "Use TastePro rather than generic advice:",
-              "1. Identify the page type and domain. Call taste_search and taste_get for the domain playbook.",
-              "2. Call taste_guidelines with format=markdown and severity=error. Then query the categories relevant to the target.",
+              "1. Call taste_design in review mode for the task and platform. Inspect the real interface.",
+              "2. For web call taste_guidelines with format=markdown and severity=error. For native test the platform checklist.",
               "3. If the target is a URL, use the browser/Playwright workflow available in your environment; do not claim to have inspected a page you could not load.",
               "4. Return a prioritized report: blocking accessibility/correctness issues, structural/design issues, content/trust issues, then polish. For each finding: evidence, why it matters, exact fix, and the guideline id.",
               "5. End with what you could not verify.",

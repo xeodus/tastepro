@@ -16,3 +16,8 @@ dist-bin/
 *.bun-build
 .vitest/
 .taste-skill/
+examples/ios/*.xcodeproj/
+examples/android/.gradle/
+examples/android/.kotlin/
+examples/android/build/
+examples/android/local.properties

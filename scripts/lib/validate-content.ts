@@ -208,6 +208,7 @@ function validateDomain(
 export interface ValidationReport {
   errors: string[];
   warnings: string[];
+  contrastWarnings: string[];
 }
 
 /**
@@ -311,6 +312,8 @@ export async function validateContent(contentDir: string): Promise<ValidationRep
       source.commit === locked.commit,
       `source ${id} commit ${source.commit} does not match lock ${locked.commit}`,
     );
+    const licensePin = locked.licenseUrl.match(/\/([0-9a-f]{40})\//)?.[1];
+    if (licensePin) check(licensePin === locked.commit, `License URL pin mismatch for ${id}`);
     check(source.license === locked.license, `source ${id} license mismatch`);
     check(source.repo === locked.repo, `source ${id} repo mismatch`);
     assertSafeRelativePath(contentDir, source.licenseFile, `source ${id} licenseFile`);
@@ -347,8 +350,8 @@ export async function validateContent(contentDir: string): Promise<ValidationRep
   );
   check(domainPacks.length === 40, `expected 40 domains, got ${domainPacks.length}`);
   check(
-    domainPacks.filter((domain) => domain.playbook).length === 15,
-    `expected 15 seed playbooks, got ${domainPacks.filter((domain) => domain.playbook).length}`,
+    domainPacks.filter((domain) => domain.playbook).length === 40,
+    `expected 40 seed playbooks, got ${domainPacks.filter((domain) => domain.playbook).length}`,
   );
   check(
     domainPacks.filter((domain) => domain.launchTier).length === 15,
@@ -413,5 +416,9 @@ export async function validateContent(contentDir: string): Promise<ValidationRep
     if (!warning.includes("contrast")) warn(`content warning: ${warning}`);
   }
 
-  return { errors: [...errors], warnings: [...warnings] };
+  return {
+    errors: [...errors],
+    warnings: [...warnings],
+    contrastWarnings: stats.warnings.filter((w) => w.includes("contrast")),
+  };
 }

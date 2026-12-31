@@ -1,19 +1,15 @@
 # Architecture
 
-TastePro is a read-only MCP server. It loads a committed, validated content
-catalog, exposes four tools and a small set of resources/prompts, and speaks
-either stdio or Streamable HTTP. It has no database, no user accounts, no
-server-side LLM calls, and no network access at request time.
+TastePro serves a pinned catalog and first-party UI decisions over stdio
+and Streamable HTTP. A client supplies a sanitized task and context. It owns
+reasoning, project inspection and visual checks. No design request requires a
+model, user account, database or remote retrieval. HTTP OAuth discovery, key
+retrieval and explicitly enabled URL audits can use the network.
 
-The architecture optimizes for four things:
-
-1. **Determinism.** The same query and content hash produce the same response.
-2. **Context economy.** Agents get compact cards first and full packs only when
-   they ask, with token budgets on every response.
-3. **Auditability.** Every pack carries source, commit, path, license, authors,
-   and transformations. The catalog has a content hash.
-4. **Small operational surface.** One server process, a read-only filesystem, and
-   no external services.
+Reproducing a recommendation requires the same package version, content
+snapshot and request. The content hash covers catalog artifacts. The workflow
+rules ship in code. Supply a previous snapshot and evidence IDs for continuity
+between screens. The server has no design session store.
 
 ## Runtime topology
 
@@ -26,8 +22,9 @@ The architecture optimizes for four things:
                                                         │  MCP server          │
 ┌──────────────────────┐   Streamable HTTP  /mcp       │  ├─ taste_search     │
 │ ChatGPT connector    │ ◄────────────────────────────► │  ├─ taste_get        │
-│ Remote agent / CI    │                                │  └─ taste_guidelines │
-└──────────────────────┘                                │                      │
+│ Remote agent / CI    │                                │  ├─ taste_guidelines │
+└──────────────────────┘                                │  ├─ taste_design     │
+                                                        │  └─ taste_audit*     │
                                                         │  ContentLoader       │
                                                         │  SearchService       │
                                                         │  GetService          │
@@ -38,9 +35,11 @@ The architecture optimizes for four things:
                                                         content/references/*
 ```
 
+- The CLI enables static audit by default. Embedders supply an audit service.
+
 Both transports share the same `TasteProContext`. A stdio process serves one
 client. An HTTP process is stateless by default: each request gets its own SDK
-server/transport pair, so any replica can serve it. Stateful mode keeps one
+server/transport pair, so any replica can serve it. For legacy clients stateful mode keeps one
 server/transport pair per `Mcp-Session-Id`; all modes share the same immutable
 loader and indexes.
 
@@ -63,10 +62,19 @@ loader and indexes.
 | `src/core/text.ts`           | Slugify, normalize, tokenize, light stemming, summaries                          |
 | `scripts/ingest.ts`          | Fetch pinned sources, transform, write generated content                         |
 | `scripts/validate.ts`        | Content, provenance, hash, reference, and playbook validation                    |
-| `scripts/update-sources.ts`  | Check or advance the four source pins                                            |
+| `scripts/update-sources.ts`  | Check or advance source pins                                                     |
 | `scripts/smoke-http.ts`      | Real HTTP MCP smoke test with auth                                               |
 
 ## Request lifecycle
+
+### Design
+
+`src/core/design.ts` validates the brief and infers surface, mode and platform.
+`src/core/workflows.ts` ranks normalized phrases and combinations of task and
+object terms. Tied application scores yield no workflow. The service combines
+a layout, recovery behavior and platform checks with catalog evidence. It
+preserves supplied tokens and component names. A weak match should prompt
+clarification. Read `coverage` before relying on the suggestion.
 
 ### Search
 
@@ -88,7 +96,8 @@ loader and indexes.
    of that kind mapped to the inferred domain are merged in and the response
    reports `match: "domain-fallback"`. This is narrow: it only runs when the
    filtered result set is empty.
-9. Results are grouped: inferred domain playbooks first, same-family fallback
+9. A matching workflow can promote its application pattern after filters,
+   unless a literal matching name has priority. Other results are grouped: inferred domain playbooks first, same-family fallback
    playbooks next, then full-coverage matches, then partial coverage. Within a
    group, BM25 score, quality, kind priority, and name break ties.
 10. Cards are projected, the response is fitted to the token budget, and hints
@@ -131,11 +140,12 @@ playbooks and a hint. The separate `suggest()` path is used only for missing
 
 1. an explicit `contentDir` option,
 2. `TASTEPRO_CONTENT_DIR`,
-3. the package-relative `content/` directory,
-4. `./content` from the current working directory.
+3. the standalone binary’s bundled content,
+4. the package-relative `content/` directory,
+5. `./content` from the current working directory.
 
-The first directory containing `generated/catalog.json` wins. This supports
-`tsx` from `src/`, compiled `dist/`, an bun install, a Docker image, and test
+Missing explicit paths and invalid environment overrides fail immediately. Otherwise the first directory containing `generated/catalog.json` wins. This supports
+`tsx` from `src/`, compiled `dist/`, a Bun install, a Docker image, and test
 fixtures without separate code paths.
 
 The loader validates every file with Zod on first read and memoizes it. It
@@ -179,26 +189,22 @@ cost low. `taste_get` is the step that loads the full playbook.
 
 ## Response budgets
 
-Budgets are estimated, not tokenized with a model-specific tokenizer. The
-estimate is intentionally conservative: roughly four characters per token plus
-a small per-item overhead. Every response reports `truncated`.
+The estimate rounds up one unit per four UTF-16 code units in the serialized
+payload. Protocol envelopes and actual model tokenization can differ.
 
 | Tool               | Default | Maximum |
 | ------------------ | ------: | ------: |
+| `taste_design`     |   1,800 |  24,000 |
 | `taste_search`     |   1,400 |  24,000 |
 | `taste_get`        |   2,400 |  24,000 |
 | `taste_guidelines` |   1,800 |  24,000 |
+| `taste_audit`      |   2,000 |   8,000 |
 
-Fitting is progressive:
-
-- Search: shorten summaries/tags/moods, then drop trailing cards, then reduce
-  the last card to a minimal stub.
-- Get: fit JSON by dropping optional detail; fit Markdown/text by truncating at
-  a word boundary with a visible notice.
-- Guidelines: shorten cards, then drop trailing rules, then reduce summaries.
-
-This guarantees a response stays under budget without silently losing the fact
-that it was truncated.
+Check `truncated` and returned counts. Reference bodies requested with
+`includeBody` default to 24,000. Identity and provenance must remain intact
+when included. The audit summary counts all findings even when the response
+contains only a severity-prioritized subset. Requests whose required context
+cannot fit may return an error.
 
 ## HTTP transport
 

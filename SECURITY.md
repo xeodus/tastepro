@@ -10,13 +10,9 @@ supply-chain integrity.
 
 ## Supported versions
 
-| Version | Supported |
-| ------- | --------- |
-| `1.0.x` | Yes       |
-| Older   | No        |
-
-This release is 1.0. Security fixes land on the latest `1.0.x` release. If you deploy
-from a fork or a pinned image, track upstream releases and rebuild regularly.
+Use a current, verified stable artifact for deployment. The 2.x alpha is for
+evaluation. Include the exact package version and deployment mode in reports.
+Track upstream releases and rebuild forks and pinned images after fixes.
 
 ## Reporting a vulnerability
 
@@ -292,13 +288,13 @@ especially for hosted deployments.
 - [ ] `TASTEPRO_CORS_ORIGIN` is explicit, not `*`.
 - [ ] Rate limiting and connection limits are in front of the service.
 - [ ] Stateless mode is used unless SSE/resumability is required; stateful mode
-  uses sticky routing.
+      uses sticky routing.
 - [ ] Container runs non-root, read-only, with `no-new-privileges`.
 - [ ] `/healthz` and `/readyz` are monitored.
 - [ ] Logs are collected and do not contain secrets.
 - [ ] Dependencies and the base image are patched.
 - [ ] If browser audit is enabled, the audit image is used with CPU/memory
-  limits and a larger `/dev/shm`.
+      limits and a larger `/dev/shm`.
 - [ ] If URL audit input is enabled, outbound egress rules restrict what the
-  server can reach.
+      server can reach.
 - [ ] No anonymous non-loopback endpoint exposes `taste_audit`.

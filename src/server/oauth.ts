@@ -119,8 +119,17 @@ async function resolveKeySet(config: OAuthConfig): Promise<JWTVerifyGetKey> {
 
 export function createOAuthVerifier(config: OAuthConfig): OAuthVerifier {
   let keySetPromise: Promise<JWTVerifyGetKey> | undefined;
+  let retryAt = 0;
+  let delay = 1000;
   const getKeySet = (): Promise<JWTVerifyGetKey> => {
-    keySetPromise ??= resolveKeySet(config);
+    if (!keySetPromise && Date.now() < retryAt)
+      throw new Error("OIDC discovery temporarily unavailable");
+    keySetPromise ??= resolveKeySet(config).catch((error) => {
+      keySetPromise = undefined;
+      retryAt = Date.now() + delay;
+      delay = Math.min(30_000, delay * 2);
+      throw error;
+    });
     return keySetPromise;
   };
 

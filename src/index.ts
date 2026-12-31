@@ -1,5 +1,7 @@
+export * from "./core/audit.js";
 export * from "./core/budget.js";
 export * from "./core/content/loader.js";
+export * from "./core/design.js";
 export * from "./core/get.js";
 export * from "./core/guidelines.js";
 export * from "./core/schema.js";

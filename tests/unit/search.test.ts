@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { estimateTokens } from "../../src/core/budget.js";
 import { createTasteProContext } from "../../src/server/context.js";
+import { legacyContext } from "../fixtures/legacy-context.js";
 
 const context = createTasteProContext();
 
@@ -58,6 +59,7 @@ describe("catalog search", () => {
   });
 
   it("falls back to same-family playbooks for taxonomy-only domains", async () => {
+    const context = legacyContext();
     const response = await context.search.search({ query: "automotive", limit: 8 });
     expect(response.results[0]?.id).toBe("domain/automotive");
     expect(response.familyFallback).toEqual([
@@ -86,6 +88,7 @@ describe("catalog search", () => {
   });
 
   it("does not invent a family fallback when the family has no playbook", async () => {
+    const context = legacyContext();
     const response = await context.search.search({ query: "energy climate", limit: 8 });
     expect(response.familyFallback).toEqual([]);
     expect(response.results.some((card) => card.id === "domain/energy-climate")).toBe(true);
@@ -205,6 +208,7 @@ describe("catalog search", () => {
   });
 
   it("excludes planned domains when includePlanned is false", async () => {
+    const context = legacyContext();
     const withPlanned = await context.search.search({
       query: "data analytics",
       kinds: ["domain"],

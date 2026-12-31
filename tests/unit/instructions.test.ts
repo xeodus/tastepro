@@ -3,7 +3,13 @@ import { SERVER_INSTRUCTIONS, SKILL_MARKDOWN } from "../../src/server/instructio
 
 describe("server instructions", () => {
   it("names the tools and the build sequence", () => {
-    for (const tool of ["taste_search", "taste_get", "taste_guidelines", "taste_audit"]) {
+    for (const tool of [
+      "taste_design",
+      "taste_search",
+      "taste_get",
+      "taste_guidelines",
+      "taste_audit",
+    ]) {
       expect(SERVER_INSTRUCTIONS).toContain(tool);
       expect(SKILL_MARKDOWN).toContain(tool);
     }

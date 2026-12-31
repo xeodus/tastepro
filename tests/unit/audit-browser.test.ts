@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createPlaywrightRenderer,
   createRendererFromBrowser,
@@ -102,6 +102,15 @@ describe("browser renderer", () => {
   });
 
   it("fails with an actionable error when playwright is absent", async () => {
-    await expect(createPlaywrightRenderer()).rejects.toThrow(/playwright/i);
+    vi.doMock("playwright", () => {
+      throw new Error("Module missing");
+    });
+    try {
+      await expect(createPlaywrightRenderer()).rejects.toThrow(
+        /Browser audit requires the optional playwright package/i,
+      );
+    } finally {
+      vi.doUnmock("playwright");
+    }
   });
 });

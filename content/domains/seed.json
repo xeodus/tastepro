@@ -1044,13 +1044,10 @@
       "Visible permissions and scope"
     ],
     "informationArchitecture": [
-      "intro",
-      "features",
-      "how-it-works",
-      "proof",
-      "faq",
-      "cta",
-      "footer"
+      "Workspace and current scope",
+      "Task queue or saved view",
+      "Selected item and primary action",
+      "Activity and recovery"
     ],
     "conversion": "This is a product surface, not a landing page. The primary action should be obvious, the data should have a source and time, and every state should be designed.",
     "contentChecklist": [
@@ -1084,7 +1081,7 @@
       "one-motif",
       "editorial-report"
     ],
-    "recommendedSections": ["intro", "features", "how-it-works", "proof", "faq", "cta", "footer"],
+    "recommendedSections": ["list"],
     "recommendedPalettes": [
       "white-navy-tab",
       "cool-white-slate",
@@ -1097,6 +1094,657 @@
       "Which action is destructive, and how is it protected?"
     ],
     "liveThing": "A real interaction with empty, loading, success, and error states.",
-    "notes": "Product surfaces are judged in use, not in screenshots. Design the shell, the states, and the keyboard path before polishing the hero."
+    "notes": "Choose navigation, state transitions and the keyboard path before polishing the interface. Use a list only for collections."
+  },
+  "agriculture": {
+    "audience": ["Grower", "Scout", "Cooperative buyer"],
+    "jobs": ["Select a field", "Log a crop observation", "Confirm sync"],
+    "trust": ["Plot boundary and season", "Observation time and units", "Offline queue"],
+    "informationArchitecture": ["Field map", "Season log", "Sync queue"],
+    "conversion": "Save a field observation with a durable local receipt while disconnected.",
+    "contentChecklist": [
+      "Crop and growth stage",
+      "Observation units and sample count",
+      "Last local save and retry action"
+    ],
+    "antiPatterns": ["Treating missing sensor readings as zero"],
+    "signatureMoves": [
+      "Pair a field map with an editable plot list. Mark unsent records on each plot."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Which crop, region, scale, and season does the product serve?",
+      "Can the page work in the field: fast, legible, low bandwidth, and glove-friendly?",
+      "Does the proof come from real yields, costs, or growers rather than stock imagery?"
+    ],
+    "liveThing": "A plot card with a pending observation that reconciles when connectivity returns.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "architecture": {
+    "audience": ["Client", "Architect", "Project manager"],
+    "jobs": ["Choose a typology", "Inspect drawings", "Identify the project team"],
+    "trust": ["Project stage", "Drawing scale and revision", "Photographer credit"],
+    "informationArchitecture": ["Project index", "Plan viewer", "People and credits"],
+    "conversion": "Let a reader request the correct drawing revision from the responsible studio.",
+    "contentChecklist": [
+      "Site and floor area",
+      "Plan legend and orientation",
+      "Project collaborators"
+    ],
+    "antiPatterns": ["Hiding scale and location behind a hover treatment"],
+    "signatureMoves": [
+      "Pair a section drawing with a photograph at the same viewpoint. Offer a labeled floor selector."
+    ],
+    "recommendedDirections": ["contact-sheet"],
+    "recommendedSections": ["gallery", "about", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Do the projects show the practice's thinking, not just finished photographs?",
+      "Is the studio's approach, scale, and contact path clear?",
+      "Does the layout handle large imagery and long project narratives?"
+    ],
+    "liveThing": "A linked floor plan and section with a persistent scale and selected room.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "automotive": {
+    "audience": ["Vehicle shopper", "Fleet buyer", "Service adviser"],
+    "jobs": ["Filter available vehicles", "Compare trims", "Arrange a viewing"],
+    "trust": ["Model year and trim", "Price assumptions", "Availability date"],
+    "informationArchitecture": ["Local inventory", "Trim comparison", "Viewing calendar"],
+    "conversion": "Book a viewing for a specific available vehicle with its quoted terms intact.",
+    "contentChecklist": [
+      "Vehicle stock number",
+      "Standard versus optional equipment",
+      "Dealer location and appointment terms"
+    ],
+    "antiPatterns": ["Mixing a premium trim photograph with base pricing"],
+    "signatureMoves": [
+      "Keep the selected trim fixed while comparing differences. Separate optional equipment from standard equipment."
+    ],
+    "recommendedDirections": ["hero-object"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Is the vehicle's real specification, price, availability, and financing clear?",
+      "Does the page use imagery as evidence rather than atmosphere alone?",
+      "Is the enquiry or booking path appropriate for a high-consideration purchase?"
+    ],
+    "liveThing": "Two trims with synchronized feature rows and a differences-only filter.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "community-social": {
+    "audience": ["Member", "Moderator", "Visitor"],
+    "jobs": ["Choose a community", "Publish a contribution", "Manage visibility"],
+    "trust": ["Audience before posting", "Moderation policy", "Report status"],
+    "informationArchitecture": ["Communities", "Feed", "Post composer", "Moderation history"],
+    "conversion": "Publish to a named audience after previewing what other members will see.",
+    "contentChecklist": ["Community rules", "Audience summary", "Editing window and appeal route"],
+    "antiPatterns": ["Defaulting a private reply to a public post"],
+    "signatureMoves": [
+      "Preview exactly who can see a draft. Preserve text when visibility changes and offer mute alongside report."
+    ],
+    "recommendedDirections": ["editorial-report"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What does a member get, and what does the first week feel like?",
+      "How are safety, moderation, and privacy handled?",
+      "Does the page show real member activity rather than an empty feed?"
+    ],
+    "liveThing": "An audience preview that changes when a post moves to another community.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "crypto-web3": {
+    "audience": ["Wallet holder", "Protocol contributor", "Delegated signer"],
+    "jobs": ["Inspect network", "Review permissions", "Check settlement"],
+    "trust": ["Chain and asset identifiers", "Fee estimate and expiry", "Requested permissions"],
+    "informationArchitecture": ["Account overview", "Permission review", "Activity history"],
+    "conversion": "Make the approval scope legible before confirmation and show a durable receipt.",
+    "contentChecklist": [
+      "Asset and network names",
+      "Spending limit and recipient",
+      "Pending and failed transaction labels"
+    ],
+    "antiPatterns": ["Calling a pending broadcast final"],
+    "signatureMoves": [
+      "Separate connect from sign. Show the full destination on demand and the effect of approval before signing."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What is the real risk, custody model, and fee structure?",
+      "Can the page avoid speculative price theatre and show a concrete product action?",
+      "Which claims are audited, and which are forward-looking?"
+    ],
+    "liveThing": "A simulated permission summary comparing current and proposed allowances.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "culture-arts": {
+    "audience": ["Visitor", "Curator", "Educator"],
+    "jobs": ["Explore an exhibition", "Check access", "Plan a visit"],
+    "trust": ["Artist and medium", "Admission and accessibility", "Closure dates"],
+    "informationArchitecture": ["Programme", "Exhibition guide", "Visit planner"],
+    "conversion": "Help a visitor choose an open session with a usable access route.",
+    "contentChecklist": [
+      "Works and credits",
+      "Accessible entrance and seating",
+      "Timed entry and last admission"
+    ],
+    "antiPatterns": ["Placing captions over detailed artwork"],
+    "signatureMoves": [
+      "Let an artwork anchor the page with visible credit and a text route through the collection. Keep visitor information persistent."
+    ],
+    "recommendedDirections": ["place-carries-it"],
+    "recommendedSections": ["gallery", "about", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What is on, when, where, and how does someone attend?",
+      "Does the page respect the art rather than competing with it?",
+      "Are access, pricing, and audience information easy to find?"
+    ],
+    "liveThing": "A date selector that recalculates opening hours and offers a nearby date on closure.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "data-analytics": {
+    "audience": ["Analyst", "Decision maker", "Data steward"],
+    "jobs": ["Set comparison period", "Inspect a segment", "Export the selection"],
+    "trust": ["Metric definitions", "Source freshness", "Denominators and exclusions"],
+    "informationArchitecture": ["Metric overview", "Segment detail", "Export history"],
+    "conversion": "Export a reproducible comparison with its filters and definitions attached.",
+    "contentChecklist": [
+      "Comparison window and time zone",
+      "Excluded rows",
+      "Export format and filter summary"
+    ],
+    "antiPatterns": ["Comparing incomplete periods without disclosure"],
+    "signatureMoves": [
+      "Print active filters above every export. Expose the table behind each trend and distinguish null from zero."
+    ],
+    "recommendedDirections": ["editorial-report"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What decision does the product help someone make, and what does the data actually show?",
+      "Can the page demonstrate the query, chart, or report without a fake dashboard?",
+      "How are freshness, lineage, privacy, and accuracy handled?"
+    ],
+    "liveThing": "A linked chart and table that reconcile totals when a segment is excluded.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "energy-climate": {
+    "audience": ["Site operator", "Energy analyst", "Resident"],
+    "jobs": ["Select a meter", "Compare demand", "Investigate an anomaly"],
+    "trust": ["Units and interval", "Measured versus modeled values", "Baseline year"],
+    "informationArchitecture": ["Site overview", "Meter history", "Anomaly review"],
+    "conversion": "Identify an unusual reading and send the relevant interval for review.",
+    "contentChecklist": [
+      "Consumption interval",
+      "Missing samples and substitutions",
+      "Weather adjustment method"
+    ],
+    "antiPatterns": ["Confusing instantaneous power with energy over time"],
+    "signatureMoves": [
+      "Show gaps in the time series. Pair consumption with its baseline and clearly label estimated intervals."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What measurable outcome does the product or project deliver?",
+      "Are the methodology, assumptions, and units honest and visible?",
+      "Does the page avoid greenwashing by showing evidence rather than leaves?"
+    ],
+    "liveThing": "A baseline overlay with gaps explicitly separated from zero consumption.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "events": {
+    "audience": ["Attendee", "Organizer", "Speaker"],
+    "jobs": ["Find a session", "Resolve schedule conflicts", "Reserve a place"],
+    "trust": ["Venue and access", "Local time zone", "Ticket restrictions"],
+    "informationArchitecture": ["Programme", "My schedule", "Ticket wallet"],
+    "conversion": "Reserve a session without creating a hidden scheduling conflict.",
+    "contentChecklist": [
+      "Session duration and room",
+      "Step-free route and travel time",
+      "Waitlist position and cancellation terms"
+    ],
+    "antiPatterns": ["Losing the selected day after visiting a speaker profile"],
+    "signatureMoves": [
+      "Show an agenda with conflict markers and travel time. Keep canceled sessions visible to people who saved them."
+    ],
+    "recommendedDirections": ["loud-flat-poster"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What is happening, when, where, for whom, and how much?",
+      "Can someone register or buy a ticket without uncertainty?",
+      "Do the schedule, speakers, and venue information stay readable as they grow?"
+    ],
+    "liveThing": "A schedule grid that surfaces overlapping reservations and alternative sessions.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "fashion-beauty": {
+    "audience": ["Shopper", "Stylist", "Returning customer"],
+    "jobs": ["Choose a variant", "Check fit", "Review returns"],
+    "trust": ["Measurements and units", "Variant availability", "Image lighting"],
+    "informationArchitecture": ["Collection", "Variant detail", "Fit guide", "Bag"],
+    "conversion": "Add a specific in-stock variant after checking fit and return conditions.",
+    "contentChecklist": [
+      "Size chart with measurement method",
+      "Shade or fabric closeups",
+      "Exchange window and final sale status"
+    ],
+    "antiPatterns": ["Silently switching to an available size"],
+    "signatureMoves": [
+      "Pair each swatch with a name and matching imagery. Keep the chosen size visible when the color changes."
+    ],
+    "recommendedDirections": ["uneven-photographs"],
+    "recommendedSections": ["gallery", "about", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Does the imagery establish a coherent world without obscuring the product?",
+      "Are sizing, materials, ingredients, shipping, and returns clear?",
+      "Is the typography and pacing appropriate to the price point?"
+    ],
+    "liveThing": "A size and shade picker that updates the image and delivery estimate together.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "fitness": {
+    "audience": ["Trainee", "Coach", "Class instructor"],
+    "jobs": ["Pick a session", "Record sets", "Resume a routine"],
+    "trust": ["Session duration", "Equipment needs", "Progress history"],
+    "informationArchitecture": ["Training plan", "Active session", "Session history"],
+    "conversion": "Resume an interrupted session at the next unfinished set.",
+    "contentChecklist": [
+      "Repetition or duration target",
+      "Exercise alternatives",
+      "Last completed set and rest state"
+    ],
+    "antiPatterns": ["Treating a skipped set as a completed effort"],
+    "signatureMoves": [
+      "Use large controls for the current set and a persistent pause action. Preserve partial work through interruptions."
+    ],
+    "recommendedDirections": ["one-motif"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What result does the program promise, and what does the first session look like?",
+      "Are pricing, schedule, location, and cancellation terms clear?",
+      "Does the visual language feel energetic without becoming a generic gym cliché?"
+    ],
+    "liveThing": "A set counter with pause and undo that preserves completed repetitions.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "gaming": {
+    "audience": ["Player", "Parent", "Community manager"],
+    "jobs": ["Check compatibility", "Learn controls", "Choose an edition"],
+    "trust": ["Platform support", "Edition contents", "Purchase terms"],
+    "informationArchitecture": ["Game overview", "Compatibility", "Edition comparison", "Library"],
+    "conversion": "Choose an edition compatible with the selected device and input method.",
+    "contentChecklist": [
+      "Minimum and recommended specs",
+      "Input and accessibility options",
+      "Included content and add-ons"
+    ],
+    "antiPatterns": ["Autoplaying audio or concealing recurring purchases"],
+    "signatureMoves": [
+      "Show actual gameplay with captions and a static poster. Compare editions in aligned rows with clear platform labels."
+    ],
+    "recommendedDirections": ["dark-room"],
+    "recommendedSections": ["gallery", "about", "contact"],
+    "recommendedPalettes": ["charcoal-room-sage"],
+    "questions": [
+      "Can a player understand the game's fantasy and loop in the first screen?",
+      "Are platform, price, release, and system requirements clear?",
+      "Does the page use motion and media without making the content inaccessible?"
+    ],
+    "liveThing": "A platform selector that updates feature availability and edition differences.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "government-public": {
+    "audience": ["Resident", "Caseworker", "Assisted user"],
+    "jobs": ["Check eligibility", "Gather documents", "Submit a request"],
+    "trust": ["Issuing authority", "Processing time", "Assisted contact route"],
+    "informationArchitecture": ["Eligibility", "Document checklist", "Application", "Status"],
+    "conversion": "Submit once and keep a printable receipt with the next decision date.",
+    "contentChecklist": [
+      "Service area and qualifying dates",
+      "Accepted document formats",
+      "Reference number and help channel"
+    ],
+    "antiPatterns": ["Requiring an account before explaining eligibility"],
+    "signatureMoves": [
+      "Use a task list with explicit completion states. Give a printable receipt with a case reference and next step."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Can a citizen complete the task without knowing the org chart?",
+      "Are eligibility, documents, timelines, and fees stated in plain language?",
+      "Does the page work for low bandwidth, assistive technology, and multiple languages?"
+    ],
+    "liveThing": "An eligibility questionnaire that revises required documents after an answer changes.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "insurance": {
+    "audience": ["Policyholder", "Claimant", "Claims handler"],
+    "jobs": ["Find coverage", "Record an incident", "Track a claim"],
+    "trust": ["Policy version", "Exclusions and deductible", "Claim reference"],
+    "informationArchitecture": ["Policies", "Incident details", "Evidence", "Claim timeline"],
+    "conversion": "File a claim with a recoverable evidence list and visible reference number.",
+    "contentChecklist": [
+      "Policy period and covered item",
+      "Incident location and date",
+      "Attachment progress and contact method"
+    ],
+    "antiPatterns": ["Presenting an estimate as a coverage decision"],
+    "signatureMoves": [
+      "Put incident date beside policy dates. Show uploads as separate received or outstanding items with retry."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Can a visitor understand what is covered, what is excluded, and what it costs?",
+      "Is the claims path visible and reassuring without overpromising?",
+      "Are trust signals specific: underwriter, regulator, license, and customer outcome?"
+    ],
+    "liveThing": "An interrupted document upload that can retry a single file without duplicating the claim.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "legal": {
+    "audience": ["Client", "Case manager", "Legal reviewer"],
+    "jobs": ["Identify jurisdiction", "Compare revisions", "Request review"],
+    "trust": ["Document version", "Named reviewer", "Deadline and time zone"],
+    "informationArchitecture": ["Matter list", "Document versions", "Review queue"],
+    "conversion": "Route the selected revision for review with the relevant changes highlighted.",
+    "contentChecklist": [
+      "Effective date and jurisdiction",
+      "Changed clause and prior wording",
+      "Reviewer and next deadline"
+    ],
+    "antiPatterns": ["Showing stale text as the approved document"],
+    "signatureMoves": [
+      "Pair a plain-language change summary with exact clause anchors. Mark unresolved comments and restrict sharing by matter."
+    ],
+    "recommendedDirections": ["editorial-report"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Which client, matter, and jurisdiction does the page address?",
+      "Are credentials, process, fees, and confidentiality clear?",
+      "Does the tone convey competence without hiding behind legal jargon?"
+    ],
+    "liveThing": "A clause comparison that retains an unresolved comment when versions change.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "logistics": {
+    "audience": ["Dispatcher", "Driver", "Recipient"],
+    "jobs": ["Locate a shipment", "Check exceptions", "Reassign a stop"],
+    "trust": ["Last scan and location", "Delivery window", "Proof of handoff"],
+    "informationArchitecture": ["Shipment list", "Route timeline", "Exceptions", "Dispatch"],
+    "conversion": "Resolve an exception and record who owns the next handoff.",
+    "contentChecklist": [
+      "Shipment and parcel identifiers",
+      "Expected versus actual scan",
+      "New assignee and notification status"
+    ],
+    "antiPatterns": ["Presenting a predicted arrival as a confirmed scan"],
+    "signatureMoves": [
+      "Pair route order with a map and an equivalent stop list. Show stale tracking explicitly and queue offline scans."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Which route, mode, geography, and service level does the product cover?",
+      "Can the page show tracking, capacity, and pricing without a fake control tower?",
+      "What operational proof would a logistics buyer actually trust?"
+    ],
+    "liveThing": "A route timeline that marks late arrivals without losing the original delivery window.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "manufacturing": {
+    "audience": ["Line operator", "Supervisor", "Maintenance technician"],
+    "jobs": ["Select a line", "Inspect downtime", "Assign follow-up"],
+    "trust": ["Machine identifier", "Signal age", "Shift and unit"],
+    "informationArchitecture": ["Line overview", "Machine detail", "Stop log", "Work orders"],
+    "conversion": "Turn an observed stoppage into a traceable work order.",
+    "contentChecklist": [
+      "Line and station names",
+      "Stop duration and reason code",
+      "Assigned technician and due shift"
+    ],
+    "antiPatterns": ["Showing an unavailable machine as operating normally"],
+    "signatureMoves": [
+      "Keep line identity and last update visible during drill-down. Separate alert acknowledgment from resolution."
+    ],
+    "recommendedDirections": ["dense-tiles"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What is made, for whom, at what scale, and with what tolerance?",
+      "Can the page show the process or the plant rather than abstract Industry 4.0 language?",
+      "Which certifications, lead times, and integration constraints matter?"
+    ],
+    "liveThing": "A shift timeline that separates scheduled downtime from unplanned stops.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "marketplaces": {
+    "audience": ["Buyer", "Seller", "Dispute reviewer"],
+    "jobs": ["Compare offers", "Confirm terms", "Track fulfillment"],
+    "trust": ["Seller history", "Delivered cost", "Dispute process"],
+    "informationArchitecture": ["Results", "Offer comparison", "Order detail", "Resolution centre"],
+    "conversion": "Choose an offer with an explicit delivered total and a recoverable order record.",
+    "contentChecklist": [
+      "Condition and seller location",
+      "Fees and delivery range",
+      "Return responsibilities and dispute dates"
+    ],
+    "antiPatterns": ["Ranking sponsored offers as organic results"],
+    "signatureMoves": [
+      "Normalize prices to comparable units. Preserve selected filters on return and disclose who fulfills the order."
+    ],
+    "recommendedDirections": ["specimen-catalogue"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Which side is the page for, and does the other side's value appear without confusing the CTA?",
+      "How are trust, safety, quality, and dispute resolution handled?",
+      "Can the page show real supply density and a believable transaction path?"
+    ],
+    "liveThing": "An offer comparison that recalculates the total for the selected destination.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "music": {
+    "audience": ["Listener", "Artist", "Promoter"],
+    "jobs": ["Discover a release", "Preview a track", "Find a performance"],
+    "trust": ["Artist credits", "Track duration", "Venue and date"],
+    "informationArchitecture": ["Discography", "Release credits", "Performance calendar"],
+    "conversion": "Find a performance and follow the correct venue booking link.",
+    "contentChecklist": [
+      "Track titles and contributors",
+      "Release formats",
+      "Doors and performance times"
+    ],
+    "antiPatterns": ["Starting playback automatically or resetting position on navigation"],
+    "signatureMoves": [
+      "Keep playback controls persistent through navigation. Label explicit versions and expose track order in text."
+    ],
+    "recommendedDirections": ["dark-room"],
+    "recommendedSections": ["gallery", "about", "contact"],
+    "recommendedPalettes": ["charcoal-room-sage"],
+    "questions": [
+      "What should a fan hear, see, or do first?",
+      "Are tour dates, releases, and listening links current and obvious?",
+      "Does the visual language come from the artist's world rather than a generic dark music template?"
+    ],
+    "liveThing": "A date and city filter with an accessible list of upcoming performances.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "photography": {
+    "audience": ["Art director", "Photographer", "Prospective client"],
+    "jobs": ["Browse a series", "Inspect full frames", "Request licensing"],
+    "trust": ["Image credit", "Series context", "Usage rights"],
+    "informationArchitecture": ["Series index", "Image viewer", "Licensing enquiry"],
+    "conversion": "Request usage rights for selected frames with stable image identifiers.",
+    "contentChecklist": [
+      "Frame identifiers and captions",
+      "Original aspect ratios",
+      "Usage scope and contact details"
+    ],
+    "antiPatterns": ["Cropping every subject into a uniform square without a full-frame view"],
+    "signatureMoves": [
+      "Show full aspect ratios in detail view. Return to the same grid item after closing and make captions keyboard accessible."
+    ],
+    "recommendedDirections": ["contact-sheet"],
+    "recommendedSections": ["gallery", "about", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Do the photographs get enough size and sequence to be judged?",
+      "Is the practice, availability, and contact path clear?",
+      "Does the interface recede so the images can do the work?"
+    ],
+    "liveThing": "A contact sheet with a persistent selection that survives opening a full frame.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "productivity": {
+    "audience": ["Individual contributor", "Team lead", "Workspace owner"],
+    "jobs": ["Capture an item", "Organize work", "Resolve conflicts"],
+    "trust": ["Workspace boundary", "Owner and due date", "Last saved state"],
+    "informationArchitecture": ["Inbox", "Project board", "Item history", "Conflict review"],
+    "conversion": "Save an assigned item and make its next action visible to the owner.",
+    "contentChecklist": [
+      "Task title and owner",
+      "Source workspace and due time",
+      "Unsynced edits and recovery options"
+    ],
+    "antiPatterns": ["Silently replacing edits from another device"],
+    "signatureMoves": [
+      "Make quick capture available from every view. Pair optimistic edits with undo and a visible unsynced state."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What recurring moment does the product make easier, and can it be shown in the first screen?",
+      "Does the page respect the user's existing tools and data?",
+      "Is the product surface calm enough for daily use rather than demo theatrics?"
+    ],
+    "liveThing": "A two-version conflict view that preserves a local draft while reviewing remote edits.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "retail": {
+    "audience": ["Store associate", "Stock manager", "Customer"],
+    "jobs": ["Find an item", "Check location stock", "Reserve pickup"],
+    "trust": ["Store identifier", "Quantity timestamp", "Reservation expiry"],
+    "informationArchitecture": ["Item lookup", "Store stock", "Pickup holds"],
+    "conversion": "Reserve a specific unit and confirm its location and pickup window.",
+    "contentChecklist": [
+      "SKU and variant",
+      "Aisle or pickup desk",
+      "Hold deadline and collection instructions"
+    ],
+    "antiPatterns": ["Combining stock from stores that cannot fulfill the selected order"],
+    "signatureMoves": [
+      "Separate physical stock from quantities available to sell. Keep the active location attached to every quantity."
+    ],
+    "recommendedDirections": ["specimen-catalogue"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Does the page help someone browse a broad catalogue without losing the thread?",
+      "Are availability, delivery, returns, and store details clear?",
+      "Which merchandising device is doing real work rather than filling space?"
+    ],
+    "liveThing": "A location switcher that recalculates sellable stock while preserving variant selection.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "security": {
+    "audience": ["Analyst", "Incident lead", "Service owner"],
+    "jobs": ["Triage an alert", "Inspect evidence", "Assign remediation"],
+    "trust": ["Evidence timestamp", "Affected scope", "Actor and action history"],
+    "informationArchitecture": ["Alert queue", "Evidence timeline", "Case owner", "Resolution log"],
+    "conversion": "Assign the incident with a traceable decision and linked evidence.",
+    "contentChecklist": [
+      "Asset and environment",
+      "Event source and observation time",
+      "Disposition and follow-up owner"
+    ],
+    "antiPatterns": ["Using severity color as the only indicator of impact"],
+    "signatureMoves": [
+      "Group related events by incident. Keep the evidence trail visible while separating acknowledgment from containment."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Which threat, buyer, and compliance regime does the product address?",
+      "Can the page show evidence without exposing sensitive customer data?",
+      "Is the call to action appropriate for a high-consideration, trust-first purchase?"
+    ],
+    "liveThing": "A timeline that separates event time from ingestion time for a delayed alert.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "sports": {
+    "audience": ["Fan", "Team manager", "Statistician"],
+    "jobs": ["Choose a match", "Follow play", "Inspect statistics"],
+    "trust": ["Competition stage", "Game clock", "Official status"],
+    "informationArchitecture": ["Fixtures", "Match centre", "Play log", "Statistics"],
+    "conversion": "Follow a selected fixture through a correction and the official result.",
+    "contentChecklist": [
+      "Home and away teams",
+      "Period and stoppage time",
+      "Provisional and corrected scores"
+    ],
+    "antiPatterns": ["Treating an unofficial score as final"],
+    "signatureMoves": [
+      "Anchor score and period above a chronological event feed. Offer a pause control so updates do not disrupt reading."
+    ],
+    "recommendedDirections": ["dense-tiles"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "What is the next match, event, or action a fan cares about?",
+      "Can the page carry live or frequently changing data without breaking?",
+      "Does the identity feel specific to the club rather than generic athletic energy?"
+    ],
+    "liveThing": "A play log that revises a disputed score without sending the reader back to the top.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
+  },
+  "telecom": {
+    "audience": ["Subscriber", "Account owner", "Support agent"],
+    "jobs": ["Check service availability", "Compare plans", "Inspect usage"],
+    "trust": ["Coverage assumptions", "Recurring fees", "Billing period"],
+    "informationArchitecture": [
+      "Address lookup",
+      "Plan comparison",
+      "Usage detail",
+      "Change review"
+    ],
+    "conversion": "Confirm a serviceable plan with the first bill and recurring amount visible.",
+    "contentChecklist": [
+      "Installation options",
+      "Introductory and ongoing rates",
+      "Allowance reset and overage terms"
+    ],
+    "antiPatterns": ["Advertising peak speed as a guaranteed rate"],
+    "signatureMoves": [
+      "Pair remaining allowance with reset date. Break down first bill and recurring bill side by side."
+    ],
+    "recommendedDirections": ["quiet-instrument"],
+    "recommendedSections": ["list", "features", "contact"],
+    "recommendedPalettes": ["white-navy-tab"],
+    "questions": [
+      "Is coverage, speed, price, and contract length clear before the CTA?",
+      "Can the page show a real coverage map or plan comparison without hiding caveats?",
+      "Does the visual language feel infrastructural rather than generic consumer tech?"
+    ],
+    "liveThing": "A usage meter with an adjustable billing period and a current plan comparison.",
+    "notes": "Use the section roles for public pages only. For application screens, start with the task sequence."
   }
 }

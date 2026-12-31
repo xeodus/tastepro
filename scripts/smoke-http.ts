@@ -55,16 +55,26 @@ async function main(): Promise<void> {
     checks.push("initialize");
 
     const tools = await client.listTools();
-    assert(tools.tools.length === 4, `expected 4 tools, got ${tools.tools.length}`);
+    assert(tools.tools.length === 5, `expected 5 tools, got ${tools.tools.length}`);
     assert(
       tools.tools
         .map((tool) => tool.name)
         .sort()
-        .join(",") === "taste_audit,taste_get,taste_guidelines,taste_search",
+        .join(",") === "taste_audit,taste_design,taste_get,taste_guidelines,taste_search",
       "tool names are wrong",
     );
     checks.push("tools/list");
 
+    const design = await client.callTool({
+      name: "taste_design",
+      arguments: { brief: "Support inbox", platform: "ios" },
+    });
+    if (
+      design.isError ||
+      (design.structuredContent as { task?: string } | undefined)?.task !== "Support triage"
+    )
+      throw new Error("Design recommendation failed");
+    checks.push("taste_design");
     const search = await client.callTool({
       name: "taste_search",
       arguments: { query: "fintech dashboard", limit: 3 },

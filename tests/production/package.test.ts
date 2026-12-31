@@ -77,7 +77,7 @@ describe("official registry contract", () => {
     expect(npm?.transport.type).toBe("stdio");
 
     const oci = server.packages.find((entry) => entry.registryType === "oci");
-    expect(oci?.identifier).toBe(`ghcr.io/xeodus/tastepro:${pkg.version}`);
+    expect(oci?.identifier).toBe(`ghcr.io/xeodus/tastepro:${pkg.version}-stdio`);
     expect(oci?.transport.type).toBe("stdio");
     // The registry rejects a version field for OCI packages.
     expect(oci?.version).toBeUndefined();
@@ -88,4 +88,18 @@ describe("official registry contract", () => {
       'LABEL io.modelcontextprotocol.server.name="io.github.xeodus/tastepro"',
     );
   });
+});
+it("builds and signs a distinct stdio image in the image job and keeps prereleases off latest", () => {
+  const release = readFileSync(new URL(".github/workflows/release.yml", root), "utf8");
+  const image = release.slice(release.indexOf("\n  image:"), release.indexOf("\n  audit-image:"));
+  expect(image).toContain("target: stdio");
+  expect(image).toContain("steps.stdio.outputs.digest");
+  expect(dockerfile).toMatch(/AS stdio\s+CMD \["bun", "dist\/cli.js", "--stdio"\]/);
+  expect(release).toContain('--tag "$channel"');
+  const auditImage = release.slice(
+    release.indexOf("\n  audit-image:"),
+    release.indexOf("\n  npm:"),
+  );
+  expect(auditImage).toContain("flavor: latest=false");
+  expect(pkg.files).toContain("skills");
 });

@@ -17,3 +17,8 @@ scripts
 .DS_Store
 *.log
 *.tsbuildinfo
+
+dist-bin
+*.bun-build
+examples
+skills

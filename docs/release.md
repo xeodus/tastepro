@@ -1,58 +1,33 @@
 # Release
 
-## One-time repository setup
+## Before tagging
 
-1. Create the GitHub repository and push `main`.
-2. Enable branch protection for `main`, Dependabot alerts, CodeQL, and secret
-   scanning.
-3. **First publish only.** Create a granular access token on npmjs.com:
-   **Bypass 2FA enabled**, **All Packages**, **Read and write (publish and
-   stage)**, **1-day expiry**. Store it as the `NPM_TOKEN` secret and set
-   `NPM_PUBLISH=true`.
-   npm's banner about bypass-2FA restrictions is expected: account changes are
-   already blocked, but direct publishing still works until **January 2027**.
-   This token is a one-time bridge; revoke it after the release. Trusted
-   publishing replaces it for 1.2.0+.
-4. After the first release is live, configure the trusted publisher:
+Review [qualification](qualification.md) and obtain publication approval for
+the exact commit and channel. A local build or successful CI run alone does
+not authorize publication. Tagging starts the publishing workflow, including
+GitHub Releases and GHCR even when npm is disabled.
 
-   ```bash
-   npm trust github tastepro \
-     --file release.yml \
-     --repo xeodus/tastepro \
-     --allow-publish
-   ```
-
-   This requires npm 11.15+, 2FA on the npm account, and write access to the
-   package. Then revoke `NPM_TOKEN`; later releases authenticate through OIDC.
-   A new trusted publisher configuration expires if its first publish does not
-   happen within 2 days, so configure it just before the next release.
-5. Set the repository variable `MCP_REGISTRY_PUBLISH=true`.
-6. After the first image publish, set the GHCR package visibility to public if
-   users should pull without authentication.
-
-## Cut a release
-
-1. Update `CHANGELOG.md` and the version in `package.json`.
-2. If dependencies changed, run `bun install` so `bun.lock` matches.
-3. Commit the version and changelog changes.
-4. Tag and push:
-
-   ```bash
-   git tag v1.2.3
-   git push origin main v1.2.3
-   ```
-
-   The `verify` job fails if the tag does not match `package.json`.
+- Align the changelog, package version and both package entries in
+  `server.json`. The OCI tag ends in `-stdio`. Update the lockfile when needed.
+- Configure the repository's npm trusted publisher for `release.yml` and enable
+  `NPM_PUBLISH` only for an intended npm release. The workflow uses OIDC.
+- Enable `MCP_REGISTRY_PUBLISH` for an approved stable release only. Confirm
+  public access to the exact signed image and package.
+- Review the exact diff, clean install, rollback version and evidence.
+  An authorized maintainer can then push a `v<package version>` tag.
+  Prereleases use npm `next` and the GitHub prerelease flag. Stable versions
+  use `latest`. The official registry job skips prereleases.
 
 ## What the workflow does
 
-- **verify:** `bun ci`, `bun audit`, typecheck, lint, content validation, tests,
+- **verify** calls CI for the tag, including reference builds, browser checks,
+  Docker smokes, clean tarball install, coverage, `bun ci`, `bun audit`, typecheck, lint, content validation, tests,
   build, HTTP smoke, local-JWKS OAuth smoke, and `npm pack --dry-run`.
 - **oauth:** starts the reference Keycloak realm and runs `bun run smoke:oauth`.
 - **binaries:** builds macOS arm64/x64 and Linux arm64/x64, smokes the Linux
   binary, writes `SHA256SUMS`, signs it with cosign, and publishes a GitHub
   Release.
-- **image:** builds the multi-arch Bun server image, pushes to GHCR with SBOM
+- **image:** builds separate multi-arch HTTP and stdio images, pushes to GHCR with SBOM
   and provenance, and signs the digest.
 - **audit-image:** builds the Node/Playwright audit image for `linux/amd64`,
   pushes the `-audit` tag, and signs it.
@@ -60,7 +35,7 @@
   publishing. Gated by `NPM_PUBLISH=true`.
 - **registry:** installs `mcp-publisher`, validates `server.json`, authenticates
   with GitHub OIDC, and publishes to the official MCP Registry. Gated by
-  `MCP_REGISTRY_PUBLISH=true`; requires the npm and image jobs to succeed.
+  `MCP_REGISTRY_PUBLISH=true`; requires npm, both image jobs and the binary job to succeed.
 
 `server.json` must list the exact npm version and the OCI image tag for the
 release. The package test enforces version parity; the registry rejects

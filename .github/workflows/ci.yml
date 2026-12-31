@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -29,6 +30,10 @@ jobs:
 
       - name: Install
         run: bun ci
+
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "v$(jq -r .version package.json)" = "${GITHUB_REF_NAME}"
 
       - name: Audit
         run: bun audit
@@ -89,7 +94,9 @@ jobs:
           npm pack --pack-destination "$work" >/dev/null
           cd "$work"
           npm init -y >/dev/null
-          npm install ./tastepro-*.tgz >/dev/null
+          npm install --ignore-scripts ./tastepro-*.tgz >/dev/null
+          npm audit --omit=dev
+          ./node_modules/.bin/tastepro design 'Support inbox' --platform ios | jq -e '.task == "Support triage" and .platform == "ios"'
           ./node_modules/.bin/tastepro info | tee info.txt
           grep -q "Catalog entries: 1007" info.txt
 
@@ -148,7 +155,7 @@ jobs:
 
   docker-audit:
     name: Docker audit image
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: verify
@@ -176,6 +183,12 @@ jobs:
           curl -fsS http://127.0.0.1:3000/healthz | jq -e '.status == "ok"'
           test "$(docker inspect -f '{{.Config.User}}' tastepro-audit-ci)" = "node"
 
+          curl -fsS http://127.0.0.1:3000/mcp \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -H 'Authorization: Bearer ci-token' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"taste_audit","arguments":{"mode":"browser","html":"<div style=\"width:5000px\">Wide</div>"}}}' \
+            | jq -e '.result.structuredContent.findings | any(.rule == "horizontal-overflow")'
+
       - name: Audit image logs
         if: always()
         run: docker logs tastepro-audit-ci || true
@@ -192,6 +205,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Exercise the registry stdio image
+        run: |
+          bun ci
+          docker build --target stdio -t tastepro:stdio .
+          cat > "$RUNNER_TEMP/stdio" <<'SH'
+          #!/bin/sh
+          if [ "$1" = "--stdio" ]; then exec docker run -i --rm tastepro:stdio; fi
+          exec docker run --rm tastepro:stdio bun dist/cli.js "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/stdio"
+          TASTEPRO_BINARY="$RUNNER_TEMP/stdio" bun run smoke:binary
 
       - name: Build image
         run: docker build -t tastepro:ci .
@@ -228,3 +256,52 @@ jobs:
       - name: Remove container
         if: always()
         run: docker rm -f tastepro-ci || true
+
+  web:
+    name: Exercise web references and browser audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun ci
+      - run: bunx playwright install --with-deps chromium firefox webkit
+      - run: bun run verify:web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-references
+          path: artifacts/qualification/web/
+
+  ios:
+    name: Compile SwiftUI references
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - working-directory: examples/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project NorthDesk.xcodeproj -scheme NorthDesk -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
+  android:
+    name: Compile Compose references
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      - run: gradle -p examples/android assembleDebug

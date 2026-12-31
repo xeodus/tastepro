@@ -1,5 +1,5 @@
 import { type HTMLElement, parse } from "node-html-parser";
-import { fitJson } from "./budget.js";
+import { estimateTokens } from "./budget.js";
 import type { GuidelinePack } from "./schema.js";
 
 export type AuditMode = "static" | "browser";
@@ -41,6 +41,7 @@ export interface AuditRenderResult {
 export type AuditRenderer = (html: string) => Promise<AuditRenderResult>;
 
 export interface AuditService {
+  auditDeferred(load: () => Promise<AuditRequest>): Promise<AuditResponse>;
   audit(request: AuditRequest): Promise<AuditResponse>;
 }
 
@@ -79,7 +80,7 @@ const STATIC_CHECK_IDS: string[] = Object.values(GUIDELINE).filter(
 );
 
 const STATIC_NOT_VERIFIED = [
-  "Rendered layout, color contrast, and computed styles (requires browser mode).",
+  "Rendered layout, color contrast and computed styles.",
   "Runtime behavior: focus order, keyboard interaction, hydration, and gestures.",
   "External stylesheets and scripts (only inline HTML/CSS is inspected).",
   "Content, copy, and brand quality (requires human review).",
@@ -123,9 +124,19 @@ function classText(root: HTMLElement): string {
     .join(" ");
 }
 
-function hasAccessibleLabel(control: HTMLElement, labelFor: Set<string>): boolean {
+function hasAccessibleLabel(
+  control: HTMLElement,
+  labelFor: Set<string>,
+  labels: Set<string>,
+): boolean {
   if (control.getAttribute("aria-label")?.trim()) return true;
-  if (control.getAttribute("aria-labelledby")?.trim()) return true;
+  if (
+    control
+      .getAttribute("aria-labelledby")
+      ?.split(/\s+/)
+      .some((id) => labels.has(id))
+  )
+    return true;
   if (control.closest("label")) return true;
   const id = control.getAttribute("id")?.trim();
   return Boolean(id && labelFor.has(id));
@@ -250,6 +261,13 @@ export function createAuditService(options: {
       }
     }
 
+    const labels = new Set(
+      root
+        .querySelectorAll("[id]")
+        .filter((el) => el.textContent.trim())
+        .map((el) => el.getAttribute("id") ?? "")
+        .filter(Boolean),
+    );
     const labelFor = new Set(
       root
         .querySelectorAll("label[for]")
@@ -257,11 +275,11 @@ export function createAuditService(options: {
         .filter((value): value is string => Boolean(value)),
     );
     for (const control of root.querySelectorAll("input, select, textarea")) {
-      if (control.rawTagName === "input") {
+      if (control.rawTagName.toLowerCase() === "input") {
         const type = (control.getAttribute("type") ?? "text").toLowerCase();
         if (NON_LABEL_INPUT_TYPES.has(type)) continue;
       }
-      if (!hasAccessibleLabel(control, labelFor)) {
+      if (!hasAccessibleLabel(control, labelFor, labels)) {
         add(
           GUIDELINE.formLabel,
           "form-label",
@@ -283,7 +301,10 @@ export function createAuditService(options: {
       if (button.textContent.replace(/\s+/g, " ").trim()) continue;
       if (
         button.getAttribute("aria-label")?.trim() ||
-        button.getAttribute("aria-labelledby")?.trim() ||
+        button
+          .getAttribute("aria-labelledby")
+          ?.split(/\s+/)
+          .some((id) => labels.has(id)) ||
         button.getAttribute("title")?.trim()
       ) {
         continue;
@@ -304,7 +325,9 @@ export function createAuditService(options: {
       css.match(/\boutline\s*:\s*(?:none|0)\b/i)?.[0] ??
       (/(?:^|\s)outline-none(?:\s|$)/.test(classes) ? 'class="outline-none"' : undefined);
     const hasFocusReplacement =
-      /:focus(?:-visible)?\b/.test(css) || /(?:^|\s)focus(?:-visible)?:/.test(classes);
+      /:focus(?:-visible)?\b[^{]*\{[^}]*(?:outline|box-shadow|border)\s*:\s*(?!(?:none|0|transparent)\b)[^\s;}]/i.test(
+        css,
+      ) || /(?:^|\s)focus(?:-visible)?:(?:ring|outline|border)(?!-(?:none|0)\b)/.test(classes);
     if (outlineEvidence && !hasFocusReplacement) {
       add(
         GUIDELINE.outline,
@@ -398,9 +421,12 @@ export function createAuditService(options: {
       );
     }
 
-    const kept = findings.slice(0, MAX_FINDINGS);
+    const rank = { error: 0, warn: 1, info: 2 };
+    const kept = findings
+      .sort((a, b) => rank[a.severity] - rank[b.severity])
+      .slice(0, MAX_FINDINGS);
     const summary = { errors: 0, warnings: 0, infos: 0 };
-    for (const finding of kept) {
+    for (const finding of findings) {
       if (finding.severity === "error") summary.errors += 1;
       else if (finding.severity === "warn") summary.warnings += 1;
       else summary.infos += 1;
@@ -421,33 +447,33 @@ export function createAuditService(options: {
 
     const maxTokens = Math.min(
       MAX_MAX_TOKENS,
-      Math.max(MIN_MAX_TOKENS, Math.floor(request.maxTokens ?? DEFAULT_MAX_TOKENS)),
+      Math.max(
+        MIN_MAX_TOKENS,
+        Math.floor(Number.isFinite(request.maxTokens) ? request.maxTokens! : DEFAULT_MAX_TOKENS),
+      ),
     );
-    const fitted = fitJson(response, maxTokens, {
-      requiredKeys: [
-        "target",
-        "mode",
-        "findings",
-        "summary",
-        "checked",
-        "notVerified",
-        "truncated",
-      ],
-      arrayKeys: ["findings", "checked", "notVerified"],
-      itemKeys: ["guidelineId", "severity", "category", "rule", "evidence", "fix"],
-    });
-    fitted.value.truncated = response.truncated || fitted.truncated;
-    return fitted.value;
+    if (estimateTokens(response) <= maxTokens) return response;
+    response.truncated = true;
+    // Reserve room for the most severe finding and meaningful limitations.
+    while (estimateTokens(response) > maxTokens && response.findings.length > 1)
+      response.findings.pop();
+    while (estimateTokens(response) > maxTokens && response.checked.length) response.checked.pop();
+    if (estimateTokens(response) > maxTokens)
+      response.notVerified = [
+        "Partial report. Verify layout, contrast, keyboard and runtime behavior independently.",
+      ];
+    if (estimateTokens(response) > maxTokens) response.target = shorten(response.target, 48);
+    if (estimateTokens(response) > maxTokens) response.findings = [];
+    return response;
   };
 
-  return {
-    async audit(request: AuditRequest): Promise<AuditResponse> {
-      await acquire();
-      try {
-        return await runAudit(request);
-      } finally {
-        release();
-      }
-    },
-  };
+  async function auditDeferred(load: () => Promise<AuditRequest>) {
+    await acquire();
+    try {
+      return await runAudit(await load());
+    } finally {
+      release();
+    }
+  }
+  return { auditDeferred, audit: (request) => auditDeferred(async () => request) };
 }

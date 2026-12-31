@@ -13,50 +13,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify release
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-
-      - name: Install
-        run: bun ci
-
-      - name: Tag matches package version
-        run: test "v$(jq -r .version package.json)" = "${GITHUB_REF_NAME}"
-
-      - name: Audit
-        run: bun audit
-
-      - name: Typecheck
-        run: bun run typecheck
-
-      - name: Lint
-        run: bun run lint
-
-      - name: Validate content
-        run: bun run validate
-
-      - name: Test
-        run: bun run test
-
-      - name: Build
-        run: bun run build
-
-      - name: HTTP smoke
-        run: bun run smoke:http
-
-      - name: OAuth smoke (local JWKS)
-        run: bun run smoke:oauth:local
-
-      - name: Package contents
-        run: npm pack --dry-run
+    uses: ./.github/workflows/ci.yml
 
   oauth:
     name: Keycloak E2E
@@ -124,6 +81,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: TastePro ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
           files: dist-bin/*
 
@@ -176,11 +134,26 @@ jobs:
           provenance: true
           sbom: true
 
+      - name: Publish the registry stdio target
+        id: stdio
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: stdio
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}-stdio
+          provenance: true
+          sbom: true
+
       - name: Install cosign
         uses: sigstore/cosign-installer@v3
 
       - name: Sign image
         run: cosign sign --yes "${{ env.IMAGE_NAME }}@${{ steps.push.outputs.digest }}"
+
+      - name: Sign stdio image
+        run: cosign sign --yes "${{ env.IMAGE_NAME }}@${{ steps.stdio.outputs.digest }}"
 
   audit-image:
     name: Publish audit image
@@ -213,6 +186,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE_NAME }}
+          flavor: latest=false
           tags: |
             type=semver,pattern={{version}}-audit
             type=sha,suffix=-audit
@@ -265,29 +239,19 @@ jobs:
       - name: Build
         run: bun run build
 
-      # Trusted publishing: configure this repository as a trusted publisher
-      # for `tastepro` on npmjs.com and allow the `npm publish` action, then set
-      # the repository variable NPM_PUBLISH=true. No long-lived token is stored.
-      #
-      # First publish only: if npm requires the package to exist before a
-      # trusted publisher can be configured, set the NPM_TOKEN secret instead.
-      # The token is used once and can be revoked afterwards.
-      - name: Publish with provenance
+      - name: Publish with provenance via trusted publishing
         run: |
           set -euo pipefail
-          if [ -n "${NPM_TOKEN:-}" ]; then
-            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" >> "$HOME/.npmrc"
-          fi
-          npm publish --provenance --access public --ignore-scripts
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          channel=latest
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then channel=next; fi
+          npm publish --provenance --access public --ignore-scripts --tag "$channel"
 
   registry:
     name: Publish to the MCP Registry
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [npm, image]
-    if: vars.MCP_REGISTRY_PUBLISH == 'true'
+    needs: [npm, image, audit-image, binaries]
+    if: vars.MCP_REGISTRY_PUBLISH == 'true' && !contains(github.ref_name, '-')
     permissions:
       contents: read
       id-token: write

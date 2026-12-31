@@ -1,63 +1,41 @@
 # TastePro
 
-TastePro is a read-only [Model Context Protocol](https://modelcontextprotocol.io)
-server that gives coding agents design taste: domain playbooks, original design
-directions, palettes, type pairings, hero and section blueprints, brand-system
-analyses, and a web-interface audit rubric. It is deterministic, works offline,
-and never calls an LLM or browses the web on its own.
+TastePro gives coding agents a starting point for a UI task. The agent inspects
+the existing project, requests one design direction, builds the interface and
+checks the rendered result. TastePro supplies decisions, source material and
+checks from a local snapshot. It runs without a database or a model.
 
-TastePro speaks **stdio** for local clients and **Streamable HTTP** for hosted
-clients. The same server works with ChatGPT, Claude, OpenCode, Cursor, and any
-MCP-compatible agent.
+## Local 2.0.0-alpha.1 candidate
 
-## Status: 1.3
+This checkout adds `taste_design` for web, SwiftUI and Jetpack Compose. The
+examples below using unversioned `npx` follow the public stable channel. To
+exercise this checkout, build it and point the MCP client at the local CLI.
 
-The current build ships the read-only foundation, the hosted audit, the
-distribution path, and domain-specific patterns across public sector,
-enterprise, commerce, healthcare, and Web3:
+```sh
+bun ci
+bun run build
+node dist/cli.js design "Extend the support inbox and preserve drafts" --platform ios --context '{"components":["TicketRow"],"tokens":{"accent":"brandPrimary"}}'
+node dist/cli.js --stdio
+```
 
-- `npx -y tastepro` (npm, with provenance) and signed standalone binaries.
-- `tastepro audit <file>` for a local verdict with rule ids, evidence, fixes,
-  and `--fail-on error` for CI.
-- 1007 committed content packs across 14 kinds, including 159 app patterns.
-- GOV.UK, USWDS, CMS, NHS.UK, Carbon, Spectrum, SAP Fiori, PatternFly, Ant
-  Design, Primer, PIE, and ethereum.org pattern guidance.
-- 40-domain taxonomy with 15 deep seed playbooks and same-family fallback for
-  uncovered domains.
-- 104-rule web-interface audit rubric with severity and category filters.
-- `taste_search`, `taste_get`, `taste_guidelines`, and `taste_audit`, a static
-  HTML audit that cites the rubric and admits what it cannot verify.
-- Static resources, resource templates, and two design prompts.
-- stdio and Streamable HTTP transports.
-- OAuth resource-server auth for hosted deployments, plus bearer auth, host
-  allowlists, CORS, body limits, session TTL, and health checks for the HTTP
-  transport.
-- `server.json` for the official MCP Registry, covering the npm package and the
-  GHCR image.
-- Content ingestion from sixteen pinned upstream repositories.
-- Unit, integration, contract, and production-tier tests.
-- Docker and staging scaffolding.
+For MCP configuration use `node` as the command and the absolute path to
+`dist/cli.js` followed by `--stdio` as arguments. For a self-hosted instance
+start with `node dist/cli.js --http` on loopback. To opt into the companion
+skill, copy `skills/design-ui-with-tastepro/` into the client's skills directory
+after connecting the candidate. Installation alone cannot guarantee invocation.
 
-Not included: executed page JavaScript during audits (browser mode renders with
-JavaScript disabled), artifact storage, or an authorization server — TastePro
-validates tokens from your IdP, it does not issue them. See
-[Roadmap](#roadmap).
+The candidate covers twelve application workflows, six website families and
+nine component families. [Qualification](docs/qualification.md) separates
+routing tests, working references and outstanding client and native evidence.
+The impact on the quality of agent-built interfaces remains unmeasured.
 
 ## Why it exists
 
-Coding agents can write a page, but they often default to the same generic
-SaaS landing page: a gradient hero, three feature cards, a fake dashboard, and
-no point of view. TastePro gives the agent a curated vocabulary and a decision
-sequence:
-
-1. Frame the domain and read its playbook.
-2. Commit to one visual direction, not five averaged together.
-3. Choose a palette, type pairing, and the sections the page actually needs.
-4. Build with real content and real states.
-5. Audit against specific, citable rules.
-
-The server returns compact cards first, then full packs only when the agent asks
-for them. Response budgets keep context use predictable.
+A support inbox needs a queue, a conversation and a reliable way to resume
+a draft. A checkout needs an explicit total and recovery from interrupted
+payment. TastePro starts with that distinction. Its guidance names what to
+place together, what to preserve when space runs out, which states can fail
+and how to exercise them. The client decides how to apply it in context.
 
 ## Quick start
 
@@ -135,31 +113,61 @@ With Bun: `bun add -g tastepro`. From a checkout: `bun link`.
 
 ## What it serves
 
-| Kind          | Count | What it is                              |
-| ------------- | ----: | --------------------------------------- |
-| `domain`      |    40 | Domain taxonomy; 15 have deep playbooks |
-| `direction`   |    20 | Complete visual arguments               |
-| `palette`     |    56 | Token sets with contrast checks         |
-| `type`        |    44 | Display/text pairings with sources      |
-| `hero`        |    58 | Hero archetypes and blueprints          |
-| `section`     |   185 | Section blueprints by role              |
-| `motion`      |    18 | Motion recipes                          |
-| `site`        |   202 | Text studies of real sites              |
-| `brand`       |    84 | Brand design-system analyses            |
-| `guideline`   |   104 | Web-interface audit rules               |
-| `reference`   |    25 | Full reference documents                |
-| `app-style`   |     7 | App visual systems                      |
-| `app-shell`   |     5 | App shell blueprints                    |
-| `app-pattern` |   159 | App screen and form patterns            |
+| Kind          | Count | What it is                           |
+| ------------- | ----: | ------------------------------------ |
+| `domain`      |    40 | Domains with authored seed playbooks |
+| `direction`   |    20 | Complete visual arguments            |
+| `palette`     |    56 | Token sets with contrast checks      |
+| `type`        |    44 | Display/text pairings with sources   |
+| `hero`        |    58 | Hero archetypes and blueprints       |
+| `section`     |   185 | Section blueprints by role           |
+| `motion`      |    18 | Motion recipes                       |
+| `site`        |   202 | Text studies of real sites           |
+| `brand`       |    84 | Brand design-system analyses         |
+| `guideline`   |   104 | Web-interface audit rules            |
+| `reference`   |    25 | Full reference documents             |
+| `app-style`   |     7 | App visual systems                   |
+| `app-shell`   |     5 | App shell blueprints                 |
+| `app-pattern` |   159 | App screen and form patterns         |
 
-Quality mix: 684 verified, 313 reference, 10 incomplete. Incomplete packs are
-excluded by default and are never presented as complete.
+Quality mix: 709 verified, 288 reference, 10 incomplete. Incomplete packs are
+excluded by default. These labels describe catalog checks. Independent design
+review and platform qualification are tracked separately.
 
 The content is committed under `content/generated/`, so the server works
 offline. It is generated from the pinned sources by `bun run ingest`; do not
 hand-edit generated files.
 
 ## Tools
+
+### `taste_design` (2.x)
+
+```json
+{
+  "brief": "Triage a support inbox and retry a failed reply",
+  "platform": "android",
+  "surface": "application",
+  "mode": "extend",
+  "context": {
+    "stack": "Jetpack Compose",
+    "components": ["ThreadRow"],
+    "constraints": ["Keep drafts separate by ticket"]
+  }
+}
+```
+
+Only `brief` is required. Supply one platform per call (`web`, `ios` or
+`android`). Use `website`, `application`, `screen`, `component` or
+`design-system` for the surface. Modes are `create`, `extend`, `review` and
+`redesign`. Use sanitized context, including audience, domain ID and semantic
+tokens. Never submit secrets or customer records.
+
+Read assumptions, conflicts and clarification before using the layout, states,
+tokens and checks. Fetch selected evidence IDs with `taste_get`. Send
+`previous: { snapshot, ids }` on related requests to preserve a compatible style.
+Pass `alternatives: true` to request another approach. The default budget is
+1,800 estimated tokens, with a range of 512 to 24,000. If required context
+cannot fit, shorten it or raise the budget.
 
 ### `taste_search`
 
@@ -175,8 +183,8 @@ Returns compact cards with ids. Defaults: 12 results, 1,400-token budget.
 }
 ```
 
-Search first requires every meaningful query term (with fuzzy tolerance for
-typos), then adds the inferred domain playbooks. This keeps a query such as
+Search combines all-term retrieval, inferred domain playbooks and an application
+pattern when the brief matches a supported workflow. This keeps a query such as
 `dark developer tool` from returning a generic portfolio. If the query lands
 only on domains without authored playbooks, the response adds same-family
 playbooks and lists them in `familyFallback`; these are references, not
@@ -378,7 +386,7 @@ The content pipeline is reproducible:
 bun run ingest            # fetch pinned sources, transform, write content/generated
 bun run ingest:offline    # use the local source cache only
 bun run validate          # validate schemas, counts, hash, provenance, licenses
-bun run sources:update    # check the four pins for newer commits
+bun run sources:update    # check the source pins for newer commits
 ```
 
 Every pack carries:
@@ -477,15 +485,10 @@ assets.
 
 ## Roadmap
 
-- **M0 (initial release):** read-only catalog, playbooks, references, audit
-  rubric, stdio + HTTP, hardening, content pipeline, tests, Docker/staging
-  scaffolding.
-- **M1:** six original fully built templates; richer domain playbooks; client
-  recipes; hosted read-only deployment.
-- **M2 (current):** `taste_audit` with static checks, SSRF-guarded URL input,
-  opt-in browser rendering, and OAuth resource-server auth for hosted
-  deployments.
-- **M3:** team features, private content packs, and a hosted control plane.
+Qualify the local package, signed binaries and self-hosted HTTP together.
+Require native device evidence and blind comparisons before making a
+production quality claim. A managed service requires separate qualification.
+See [release gates](docs/qualification.md).
 
 ## Contributing
 

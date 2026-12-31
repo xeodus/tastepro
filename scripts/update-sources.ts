@@ -10,6 +10,7 @@ interface LockSource {
   repo: string;
   commit: string;
   license: string;
+  licenseUrl: string;
   [key: string]: unknown;
 }
 
@@ -128,7 +129,10 @@ program
     if (options.write) {
       for (const row of rows) {
         const source = lock.sources.find((candidate) => candidate.id === row.id);
-        if (source) source.commit = row.latest;
+        if (source) {
+          source.licenseUrl = source.licenseUrl.replace(source.commit, row.latest);
+          source.commit = row.latest;
+        }
       }
       lock.generatedAt = new Date().toISOString().slice(0, 10);
       const temporary = `${LOCK_PATH}.tmp-${process.pid}`;
