@@ -9,6 +9,7 @@ export interface Workflow {
   pattern: string;
   style: string;
   layout: string;
+  phone: string;
   recovery: string;
   verify: string;
   ios: string;
@@ -32,6 +33,8 @@ export const workflows: Workflow[] = [
     domain: "b2b-saas",
     pattern: "inbox-triage",
     style: "achromatic-ledger",
+    phone:
+      "Open a thread from the queue. Keep the composer visible above the keyboard. Return to the selected ticket with its draft intact.",
     layout:
       "On wide screens place a compact queue beside the active thread. Lead each row with sender and subject, then urgency in words and the last reply time. Collapse account history first so the composer stays in view.",
     recovery:
@@ -60,6 +63,8 @@ export const workflows: Workflow[] = [
     domain: "fintech-payments",
     pattern: "finance-home-pinned-rail",
     style: "achromatic-ledger",
+    phone:
+      "Pin the unmatched total. Select a bank line, inspect possible payouts and review the applied sum before confirming.",
     layout:
       "Place unmatched amount and settlement date above an exception ledger. Align gross, fees and net by decimal, group by currency and show the selected bank line beside the candidate transfer.",
     recovery:
@@ -84,6 +89,8 @@ export const workflows: Workflow[] = [
     domain: "b2b-saas",
     pattern: "settings-with-usage",
     style: "framed-sheet",
+    phone:
+      "Show current plan and usage first. Open one plan detail at a time and place the exact change above Confirm.",
     layout:
       "Keep account scope above section navigation. Pair actual usage with its reset date and place plan cost, effective date and proration immediately before confirmation.",
     recovery:
@@ -110,6 +117,8 @@ export const workflows: Workflow[] = [
     domain: "developer-tools",
     pattern: "deploy-health-lead",
     style: "data-terminal",
+    phone:
+      "Lead with environment and failing revision. Drill from a health summary into time-filtered logs and retain the cursor on return.",
     layout:
       "Lead with environment, live revision and last healthy time. Align the release timeline to error rate so regressions are traceable. Keep raw logs one disclosure away.",
     recovery:
@@ -138,6 +147,8 @@ export const workflows: Workflow[] = [
     domain: "data-analytics",
     pattern: "kpi-tabs-chart",
     style: "accent-ladder",
+    phone:
+      "Put the date range above two directly labeled series. Offer a point detail and table instead of relying on hover.",
     layout:
       "Start with the question and active cohort. Align periods on a common axis, label both series directly and put the absolute change beside the percentage. Offer the underlying table.",
     recovery:
@@ -163,6 +174,8 @@ export const workflows: Workflow[] = [
     domain: "retail",
     pattern: "patternfly-bulk-selection",
     style: "achromatic-ledger",
+    phone:
+      "Show SKU, available quantity and exception per row. Keep the selection count and batch action in reach while scrolling.",
     layout:
       "Keep search, active filters and result count above aligned SKU, location and quantity columns. Replace the toolbar with a scoped action bar on selection. Distinguish this page from all matches.",
     recovery:
@@ -187,6 +200,8 @@ export const workflows: Workflow[] = [
     domain: "fintech-payments",
     pattern: "wallet-balance-actions-assets",
     style: "true-black-flat",
+    phone:
+      "Keep recipient, network, debit and fees together on a review screen. Leave editing available until confirmation.",
     layout:
       "Separate spendable and pending funds. Group activity by posting date. A review step shows recipient, network, amount, fee and total debit in one reading order.",
     recovery:
@@ -211,6 +226,8 @@ export const workflows: Workflow[] = [
     domain: "ecommerce-dtc",
     pattern: "govuk-payment-card-details",
     style: "framed-sheet",
+    phone:
+      "Collect delivery and payment in separate steps. Show a collapsible item summary and the final total directly above Pay.",
     layout:
       "Keep fulfillment, payment and review in reading order. Put delivery charges, tax and total beside the final purchase action. Label optional fields explicitly.",
     recovery:
@@ -235,6 +252,8 @@ export const workflows: Workflow[] = [
     domain: "healthcare-wellness",
     pattern: "nhs-check-answers",
     style: "framed-sheet",
+    phone:
+      "Present one question group, then a topic summary. Return to the edited answer and hide obsolete follow-ups.",
     layout:
       "Ask one related group of questions at a time. Explain why sensitive fields are needed. End with a read-back grouped by topic and specific edit links that return to review.",
     recovery:
@@ -259,6 +278,8 @@ export const workflows: Workflow[] = [
     domain: "productivity",
     pattern: "primer-feature-onboarding",
     style: "editorial-greeting",
+    phone:
+      "Teach one action through a real example. Offer Skip and resume at the last unfinished task.",
     layout:
       "Lead with the first useful task. Put a small worked example next to the editable result. Ask for permissions only when their benefit becomes clear and keep Skip visible.",
     recovery:
@@ -283,6 +304,8 @@ export const workflows: Workflow[] = [
     domain: "developer-tools",
     pattern: "builder-canvas",
     style: "data-terminal",
+    phone:
+      "Offer an ordered node list and a full-screen inspector. Choose a source and destination without dragging.",
     layout:
       "Keep an ordered outline synchronized with the graph. Show the selected node, inputs and downstream effects in an inspector. Provide explicit Connect and Move commands alongside drag.",
     recovery:
@@ -308,6 +331,8 @@ export const workflows: Workflow[] = [
     domain: "ecommerce-dtc",
     pattern: "object-detail-header-grid",
     style: "accent-ladder",
+    phone:
+      "Lead with order state. Expand one shipment to inspect items and tracking, then return to the last package.",
     layout:
       "Anchor the order number, current state and next permitted action. Group line items by shipment. Place totals and payment state above a timestamped event history.",
     recovery:
@@ -317,6 +342,167 @@ export const workflows: Workflow[] = [
     ios: "Use grouped sections per package and a disclosure for tracking history. Present irreversible actions in a confirmation dialog with the order ID.",
     android:
       "Open detail from a keyed order list. Retain the expanded shipment through rotation and announce changed status without moving focus.",
+  },
+
+  {
+    task: "Account recovery",
+    signals: ["account password login", "recover reset locked"],
+    cues: ["account recovery", "password reset", "reset link", "forgot password", "locked out"],
+    domain: "security",
+    pattern: "govuk-error-summary",
+    style: "framed-sheet",
+    layout:
+      "Keep identity, delivery channel and link expiry in one flow. Avoid disclosing account existence.",
+    phone:
+      "Use a single recovery step and one clearly labeled resend action with a visible wait time.",
+    recovery: "Keep the newest valid request visible. Preserve safe inputs after expiry.",
+    verify: "Open an expired link and request a new one without duplicating the request.",
+    ios: "Use system text content types and allow code autofill.",
+    android: "Offer autofill and return to the original task after verification.",
+  },
+  {
+    task: "Access management",
+    signals: ["role permission workspace", "grant revoke assign permission"],
+    cues: ["workspace permissions", "role editor", "access management", "access control"],
+    domain: "security",
+    pattern: "patternfly-bulk-selection",
+    style: "achromatic-ledger",
+    layout:
+      "Group members by scope. Show inherited rights separately and preview the exact permission delta.",
+    phone:
+      "Open one member, review affected resources and summarize the change before applying it.",
+    recovery: "Prevent losing the last administrator. List failed updates separately.",
+    verify: "Revoke an inherited permission and verify its actual source remains clear.",
+    ios: "Keep role detail navigable and announce the affected account in confirmation.",
+    android: "Use checkable roles with readable state and retain the selected workspace on Back.",
+  },
+  {
+    task: "Collaboration",
+    signals: ["shared collaborator document", "edit conflict concurrent"],
+    cues: ["concurrent edits", "shared document", "collaborative editing", "version conflict"],
+    domain: "productivity",
+    pattern: "primer-saving",
+    style: "framed-sheet",
+    layout:
+      "Show author and timestamp per revision. Compare changed sections with a persistent conflict count.",
+    phone:
+      "Review one changed paragraph at a time and switch between original and incoming copies.",
+    recovery:
+      "Preserve local work until the merge is acknowledged. Keep rejected changes recoverable.",
+    verify: "Edit the same line twice and recover both revisions after reconnecting.",
+    ios: "Use a comparison sheet with named revision controls and an explicit save action.",
+    android: "Keep the draft in a durable store. Restore the selected change after recreation.",
+  },
+  {
+    task: "AI conversation",
+    signals: ["assistant chatbot prompt", "respond citation streaming stop"],
+    cues: ["ai assistant", "chatbot", "chat assistant", "streaming response"],
+    domain: "ai-products",
+    pattern: "pie-messaging-and-chatbots",
+    style: "editorial-greeting",
+    layout:
+      "Separate prompts, replies and sources. Keep Stop visible during streaming and mark unverified claims.",
+    phone:
+      "Open citations in a returnable detail view. Keep the active prompt and Stop above the keyboard.",
+    recovery: "Show a partial reply as incomplete. Preserve the prompt when retrying.",
+    verify: "Stop generation, inspect a source and resume without duplicating the prompt.",
+    ios: "Announce completed paragraphs instead of each token and preserve the reading position.",
+    android: "Use a polite status region for completion. Keep focus stable while new text arrives.",
+  },
+  {
+    task: "Discovery",
+    signals: ["search results", "saved save ranked refine"],
+    cues: ["saved search", "search results", "faceted search", "search and compare"],
+    domain: "product-surfaces",
+    pattern: "carbon-search-pattern",
+    style: "achromatic-ledger",
+    layout:
+      "Keep query and active refinements visible above ranked results. Expose why each result matched.",
+    phone:
+      "Put filters in a sheet with a live result count. Restore the selected result after returning.",
+    recovery: "Keep filters on network failure. Offer one clear reset for zero matches.",
+    verify: "Apply two filters and reopen the query after a stale request returns.",
+    ios: "Use a searchable list with scope controls and preserve the active suggestion.",
+    android: "Separate query state from results. Back dismisses suggestions before exiting search.",
+  },
+  {
+    task: "Reservations",
+    signals: ["slot reservation booking", "reserve available conflict time"],
+    cues: ["time slot", "booking conflict", "reservation calendar", "appointment booking"],
+    domain: "events",
+    pattern: "uswds-keep-a-record",
+    style: "framed-sheet",
+    layout:
+      "Pair date and time zone with capacity. Show hold expiry and final confirmation as separate states.",
+    phone: "Choose a day, then a slot. Keep time zone and availability visible through review.",
+    recovery: "If a slot fills, suggest adjacent times without resetting participant details.",
+    verify:
+      "Let a hold expire at confirmation and verify that exactly one booking is created on retry.",
+    ios: "Use a date picker and expose a readable list of times with availability.",
+    android: "Restore the date on configuration change and announce capacity changes.",
+  },
+  {
+    task: "File management",
+    signals: ["file attachment upload", "move batch folder upload"],
+    cues: ["file manager", "file upload", "upload queue", "media library"],
+    domain: "productivity",
+    pattern: "carbon-loading-pattern",
+    style: "achromatic-ledger",
+    layout:
+      "Keep the active folder and batch progress visible. Show name, size, destination and status per file.",
+    phone:
+      "Open a file preview from a list and keep pending uploads accessible from the folder header.",
+    recovery: "Offer retry per failed file and keep successful items committed.",
+    verify: "Interrupt a batch, retry one file and check for duplicate names.",
+    ios: "Use the system file importer and provide an explicit cancel action.",
+    android: "Use the document picker and preserve upload state outside the activity.",
+  },
+  {
+    task: "Notification center",
+    signals: ["notification alert", "history unread center"],
+    cues: ["notification center", "notification centre", "activity feed", "unread notifications"],
+    domain: "productivity",
+    pattern: "primer-notification-messaging",
+    style: "accent-ladder",
+    layout:
+      "Group updates by time and source. Separate unread state from completion and show the affected object.",
+    phone: "Expand one update and return to the prior position. Keep filters sticky.",
+    recovery: "Undo bulk dismissal and preserve unread items that arrived after selection.",
+    verify: "Dismiss a group while new items arrive and verify only selected items changed.",
+    ios: "Expose an alternative to swipe actions and announce unread status.",
+    android: "Use semantic state descriptions and provide an undo action after dismissal.",
+  },
+  {
+    task: "Offline sync",
+    signals: ["offline sync", "queue conflict merge"],
+    cues: ["offline sync", "sync conflict", "offline queue", "pending uploads"],
+    domain: "productivity",
+    pattern: "primer-degraded-experiences",
+    style: "framed-sheet",
+    layout:
+      "Separate pending writes from confirmed records. Include last successful sync and conflict owners.",
+    phone: "Keep a visible sync count and drill into each pending change with its local time.",
+    recovery: "Preserve local changes through reconnects. Request a choice for conflicting edits.",
+    verify:
+      "Edit offline, change the remote revision and reconnect twice. Verify no silent overwrite.",
+    ios: "Persist unsent edits locally across scene changes and expose their status to VoiceOver.",
+    android:
+      "Track pending writes independently of activity recreation. Show explicit retry state.",
+  },
+  {
+    task: "Approval flow",
+    signals: ["approval approver", "step approve reject"],
+    cues: ["approval flow", "multi-step approval", "approval queue", "approval workflow"],
+    domain: "b2b-saas",
+    pattern: "sap-wizard",
+    style: "achromatic-ledger",
+    layout:
+      "Show the request, the current approver and a timestamped history. Preview the effect of each decision.",
+    phone: "Review one request with expandable evidence and a distinct final confirmation.",
+    recovery: "Block stale decisions after a concurrent approval. Preserve rejection notes.",
+    verify: "Reassign an open request and ensure the previous approver cannot act silently.",
+    ios: "Use a labeled confirmation dialog with the request identifier.",
+    android: "Keep decision notes through rotation and return to the next pending request.",
   },
 ];
 
@@ -372,12 +558,19 @@ export const components = [
   [
     "media",
     "media gallery video carousel",
-    "carbon-button",
+    "guideline/accessibility-meaningful-media-needs-captions-transcripts-or-descriptions-as-applicable",
     "Reserve aspect ratio, provide captions or alternatives and expose named play, pause and next controls without autoplay.",
   ],
 ] as const;
 
 export const websites = [
+  [
+    "exhibition",
+    "exhibition museum programme festival gallery",
+    "culture-arts",
+    "editorial-report",
+    "Lead with the event, venue and dates. Label accessible sessions, mark full slots in words and suggest the next available session without resetting preferences.",
+  ],
   [
     "editorial",
     "editorial magazine publishing news blog journal",

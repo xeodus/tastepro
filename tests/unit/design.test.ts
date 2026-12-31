@@ -146,7 +146,11 @@ it.each(["editorial", "hospitality", "shop", "portfolio", "service", "marketing"
     const result = await ctx.design.recommend({ brief: `${task} website`, surface: "website" });
     expect(result.task).toBe(task);
     expect(result.conflicts).toEqual([]);
-    expect(result.evidence.map((e) => e.id.split("/")[0])).toEqual(["direction", "domain"]);
+    expect(result.evidence.slice(0, 2).map((e) => e.id.split("/")[0])).toEqual([
+      "direction",
+      "domain",
+    ]);
+    expect(result.evidence.length).toBeGreaterThan(3);
   },
 );
 it.each([
@@ -163,7 +167,9 @@ it.each([
   const result = await ctx.design.recommend({ brief: `${task} component`, surface: "component" });
   expect(result.task).toBe(task);
   expect(result.conflicts).toEqual([]);
-  expect(result.evidence[0]?.id).toMatch(/^app-pattern\//);
+  expect(result.evidence[0]?.id).toMatch(
+    task === "media" ? /^guideline\/accessibility-meaningful-media/ : /^app-pattern\//,
+  );
 });
 
 it.each([
@@ -197,4 +203,117 @@ it("flags supplied low-contrast roles without replacing the project palette", as
     context: { tokens: { text: "var(--fg)" } },
   });
   expect(variable.conflicts.join(" ")).toMatch(/resolve.*text/i);
+});
+
+it("interprets preserving a system as a constraint, and separates critique from design", async () => {
+  const brief =
+    "Extend an existing Compose app with a plan change review. Keep the design system. Test quota conflicts and interrupted edits.";
+  const r = await ctx.design.recommend({ brief });
+  expect(r).toMatchObject({
+    task: "Account and billing",
+    mode: "extend",
+    platform: "android",
+    surface: "application",
+  });
+  const a = await ctx.design.recommend({ brief: "Review my support inbox" });
+  expect(a.mode).toBe("review");
+  expect(a.checks[0]).toMatch(/observed|reproduce/i);
+  const b = await ctx.design.recommend({ brief: "Redesign my support inbox" });
+  expect(b.mode).toBe("redesign");
+  expect(b.checks[0]).toMatch(/baseline/i);
+});
+it("resolves compact and wide constraints with different task paths", async () => {
+  const brief = "Support inbox";
+  const phone = await ctx.design.recommend({
+    brief,
+    context: {
+      device: "phone",
+      experience: "novice",
+      input: ["touch"],
+      motion: "reduced",
+      navigation: "Tickets tab",
+      preserve: ["TicketRow"],
+      direction: "rtl",
+    },
+  });
+  expect(phone.layout).toMatch(/thread|conversation/i);
+  expect(phone.layout).not.toMatch(/beside|wide screens/i);
+  expect(phone.motion).toMatch(/disable|instant/i);
+  expect(phone.adaptation).toMatch(/Tickets tab/);
+  const desk = await ctx.design.recommend({
+    brief,
+    context: { device: "desktop", experience: "expert", input: ["keyboard"], density: "compact" },
+  });
+  expect(desk.layout).toMatch(/queue/i);
+  expect(desk.layout).not.toBe(phone.layout);
+  expect(desk.typography).not.toBe(phone.typography);
+  const conflict = await ctx.design.recommend({
+    brief,
+    context: { device: "phone", constraints: ["Always show three panes"] },
+  });
+  expect(conflict.conflicts.join(" ")).toMatch(/pane/);
+  expect(conflict.clarification).toBeTruthy();
+});
+it("grounds art direction in actual supporting packs", async () => {
+  const r = await ctx.design.recommend({
+    brief:
+      "Create an exhibition programme for a community print workshop. Let visitors choose an accessible session and recover from a full session.",
+  });
+  expect(r.surface).toBe("website");
+  expect(r.layout).toMatch(/session/i);
+  expect(r.evidence.map((e) => e.id.split("/")[0])).toEqual(
+    expect.arrayContaining(["domain", "direction", "type", "palette", "section", "motion"]),
+  );
+  expect(r.evidence.some((e) => e.id === "domain/culture-arts")).toBe(true);
+  const m = await ctx.design.recommend({ brief: "video component" });
+  expect(m.evidence[0]?.id).toContain("meaningful-media");
+});
+it("maintains context across compatible screens and rejects stale decisions", async () => {
+  const a = await ctx.design.recommend({
+    brief: "Support inbox",
+    context: { density: "compact", tokens: { accent: "#111111" }, navigation: "Main queue" },
+  });
+  const b = await ctx.design.recommend({ brief: "account settings", previous: a.continuity });
+  expect(b.tokens.accent).toBe("#111111");
+  expect(b.adaptation).toContain("Main queue");
+  const stale = await ctx.design.recommend({
+    brief: "billing settings",
+    previous: { ...a.continuity!, engine: "old" },
+  });
+  expect(stale.conflicts.join(" ")).toMatch(/engine/i);
+});
+it("grounds session schedules in an agenda, excludes unrelated theme studies and limits motion", async () => {
+  const event = await ctx.design.recommend({
+    brief: "Plan an exhibition programme for accessible sessions",
+  });
+  expect(event.evidence.map((e) => e.id)).toContain("section/list-day-tabs-banded-agenda");
+  expect(JSON.stringify(event)).not.toMatch(/apollo 11/i);
+  const site = await ctx.design.recommend({
+    brief: "A portfolio website without animation",
+    context: { motion: "reduced" },
+  });
+  expect(site.evidence.some((e) => e.id === "motion/stillness")).toBe(true);
+  expect(site.composition?.opening).toBeUndefined();
+});
+it("discloses lost context across continuity changes and retains task-specific compact advice", async () => {
+  const a = await ctx.design.recommend({
+    brief: "support inbox",
+    context: {
+      navigation: "Inbox tab",
+      layout: "Two panes",
+      device: "phone",
+      preserve: ["ThreadList"],
+    },
+  });
+  expect(a.conflicts.join(" ")).toMatch(/pane/);
+  expect(a.layout).toContain("ThreadList");
+  const r = await ctx.design.recommend({
+    brief: "Support inbox",
+    platform: "android",
+    context: { device: "phone", motion: "reduced" },
+    maxTokens: 512,
+  });
+  expect(r.adaptation).not.toMatch(/ListDetailPaneScaffold/);
+  expect(JSON.stringify(r)).toMatch(/disable|instant|reduced/i);
+  expect(estimateTokens(r)).toBeLessThanOrEqual(512);
 });

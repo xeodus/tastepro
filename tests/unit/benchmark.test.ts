@@ -17,3 +17,17 @@ it("measures outcomes rather than accepting a constant answer", async () => {
   expect(result.summary.routed).toBeLessThan(15);
   expect(result.summary.adapted).toBe(0);
 });
+it("meets predeclared development thresholds independently of reviewer studies", async () => {
+  const { summary: s, results } = await measure(createTasteProContext());
+  expect(s.routed).toBeGreaterThanOrEqual(Math.ceil(s.unambiguous * 0.95));
+  expect(s.clarified).toBe(5);
+  expect(s.top3).toBeGreaterThanOrEqual(Math.ceil(s.unambiguous * 0.9));
+  expect(s.adapted).toBeGreaterThanOrEqual(171);
+  expect([s.valid, s.withinBudget, s.constrained]).toEqual([180, 180, 180]);
+  for (const group of new Set(results.map((r) => r.group))) {
+    const items = results.filter((r) => !r.ambiguous && r.group === group);
+    expect(items.filter((r) => r.routed).length, group).toBeGreaterThanOrEqual(
+      Math.ceil(items.length * 0.95),
+    );
+  }
+});

@@ -1,12 +1,25 @@
 import { z } from "zod";
+import { VERSION } from "../version.js";
 import { estimateTokens } from "./budget.js";
+import { composePage } from "./composition.js";
 import type { ContentLoader } from "./content/loader.js";
 import { computeContrast } from "./contrast.js";
+import { interpretContext, interpretMode } from "./intent.js";
 import type { SearchService } from "./search.js";
 import { summarize, tokenize } from "./text.js";
 import { components, matchWorkflow, websites } from "./workflows.js";
 
 const notes = z.array(z.string().trim().min(1).max(180)).max(12);
+const conventions = {
+  tokens: z
+    .record(z.string().regex(/^[a-zA-Z][\w.-]{0,48}$/), z.string().max(100))
+    .refine((v) => Object.keys(v).length <= 32, "At most 32 token roles")
+    .optional(),
+  density: z.enum(["compact", "standard", "comfortable"]).optional(),
+  motion: z.enum(["standard", "reduced"]).optional(),
+  navigation: z.string().trim().min(1).max(160).optional(),
+  typography: z.string().trim().min(1).max(180).optional(),
+};
 export const DesignRequestSchema = z
   .object({
     brief: z.string().trim().min(1).max(2400),
@@ -20,15 +33,29 @@ export const DesignRequestSchema = z
         domain: z.string().max(80).optional(),
         components: notes.optional(),
         constraints: notes.optional(),
-        tokens: z
-          .record(z.string().regex(/^[a-zA-Z][\w.-]{0,48}$/), z.string().max(100))
-          .refine((v) => Object.keys(v).length <= 32, "At most 32 token roles")
+        ...conventions,
+        device: z.enum(["phone", "tablet", "desktop", "adaptive"]).optional(),
+        input: z
+          .array(z.enum(["touch", "pointer", "keyboard", "assistive"]))
+          .max(4)
           .optional(),
+        experience: z.enum(["novice", "regular", "expert"]).optional(),
+        layout: z.string().trim().min(1).max(160).optional(),
+        preserve: notes.optional(),
+        accessibility: notes.optional(),
+        direction: z.enum(["ltr", "rtl"]).optional(),
+        locale: z.string().trim().min(1).max(48).optional(),
       })
       .strict()
       .optional(),
     previous: z
-      .object({ snapshot: z.string().max(128), ids: notes })
+      .object({
+        snapshot: z.string().max(128),
+        ids: notes,
+        engine: z.string().max(80).optional(),
+        platform: z.enum(["web", "ios", "android"]).optional(),
+        ...conventions,
+      })
       .strict()
       .optional(),
     alternatives: z.boolean().optional(),
@@ -126,19 +153,46 @@ export class DesignService {
   ) {}
   async recommend(input: DesignRequest) {
     const req = DesignRequestSchema.parse(input);
-    const { brief, context, previous, maxTokens = 1800 } = req;
+    const { brief, context: project, previous, maxTokens = 1800 } = req;
     const words = new Set(tokenize(brief));
     const snapshot = (await this.loader.stats()).contentHash;
     const conflicts: string[] = [];
-    const continuity = previous?.snapshot === snapshot ? previous.ids : [];
+    if (previous?.engine && previous.engine !== VERSION)
+      conflicts.push("Previous engine changed. Recheck prior decisions.");
     if (previous && previous.snapshot !== snapshot)
       conflicts.push("Previous snapshot changed. Recheck prior choices.");
     const explicit = req.platform === "auto" ? undefined : req.platform;
     const inferred =
       stackFor(brief) ??
-      stackFor(context?.stack ?? "") ??
-      (/^compose$/i.test(context?.stack?.trim() ?? "") ? "android" : undefined);
+      stackFor(project?.stack ?? "") ??
+      (/^compose$/i.test(project?.stack?.trim() ?? "") ? "android" : undefined);
     const platform = explicit ?? inferred ?? "web";
+    const compatible =
+      previous?.snapshot === snapshot &&
+      (!previous.engine || previous.engine === VERSION) &&
+      (!previous.platform || previous.platform === platform);
+    if (previous?.platform && previous.platform !== platform)
+      conflicts.push("Platform changed. Select native conventions again.");
+    const mode =
+      req.mode ??
+      interpretMode(
+        brief,
+        Boolean(
+          project?.components?.length ||
+            project?.tokens ||
+            previous ||
+            project?.navigation ||
+            project?.preserve?.length,
+        ),
+      );
+    const inherited = compatible && mode !== "redesign" ? previous : undefined;
+    const context = {
+      ...inherited,
+      ...project,
+      tokens: { ...inherited?.tokens, ...project?.tokens },
+    };
+    const continuity = inherited?.ids ?? [];
+    const intent = interpretContext(brief, context, conflicts);
     const multiple =
       !explicit && /\b(ios|swiftui|iphone)\b/i.test(brief) && /\b(android|jetpack)\b/i.test(brief);
     if (multiple) conflicts.push("Guidance below is for iOS only. Request Android separately.");
@@ -152,7 +206,10 @@ export class DesignService {
       /\b(website|homepage|landing page|marketing site|portfolio|blog)\b/i.test(brief);
     const surface =
       req.surface ??
-      (/\bdesign system\b/i.test(brief)
+      (/\bdesign system\b/i.test(brief) &&
+      !/\b(keep|use|using|follow|preserve|respect|match|within|reuse)\s+(?:\w+\s+){0,3}design system\b/i.test(
+        brief,
+      )
         ? "design-system"
         : hasWebsite
           ? "website"
@@ -163,7 +220,7 @@ export class DesignService {
                   !words.has("app") &&
                   !words.has("application")))
             ? "component"
-            : candidate || words.has("app")
+            : candidate || words.has("app") || words.has("application")
               ? "application"
               : site && platform === "web"
                 ? "website"
@@ -172,9 +229,7 @@ export class DesignService {
       throw new Error(
         "A website requires web. Choose application or screen for a native platform.",
       );
-    const mode =
-      req.mode ??
-      (context?.components?.length || context?.tokens || previous ? "extend" : "create");
+
     const flow = surface === "application" || surface === "screen" ? candidate : undefined;
     const page = surface === "website" ? site : undefined;
     const widget = surface === "component" ? component : undefined;
@@ -209,23 +264,52 @@ export class DesignService {
     const style = prior ?? (await this.loader.pack(styleId));
     const appStyle = style?.kind === "app-style" ? style : undefined;
     const pattern = flow?.pattern ?? widget?.[2];
+    const pageStyle =
+      siteMode && style?.kind === "direction"
+        ? await composePage(
+            this.loader,
+            style,
+            domain?.kind === "domain" ? domain : undefined,
+            task,
+            style.id === "direction/dark-room",
+            intent.compact,
+            intent.reduced,
+            continuity,
+          )
+        : undefined;
+    const quantitative =
+      !!flow && /analytics|reconciliation|transfer|inventory|billing|deployment/i.test(flow.task);
+    const typeId = quantitative
+      ? "type/archivo-regular"
+      : intent.novice
+        ? "type/albert-sans-semibold"
+        : "type/hanken-medium";
+    const type = platform === "web" && !siteMode ? await this.loader.pack(typeId) : undefined;
+    const motionId = intent.reduced
+      ? "guideline/animation-honor-prefers-reduced-motion-provide-reduced-variant-or-disable"
+      : "guideline/animation-animations-interruptible-respond-to-user-input-mid-animation";
     const ids = [
-      pattern ? `app-pattern/${pattern}` : undefined,
+      pattern ? (pattern.includes("/") ? pattern : `app-pattern/${pattern}`) : undefined,
       style?.id,
       domain?.id,
-      appStyle && flow && platform === "web" ? `app-shell/${appStyle.shell}` : undefined,
+      appStyle && flow && platform === "web" && !intent.compact
+        ? `app-shell/${appStyle.shell}`
+        : undefined,
+      ...(pageStyle?.ids ?? []),
+      type?.id,
+      platform === "web" && !siteMode ? motionId : undefined,
     ].filter((s): s is string => !!s);
     const evidence = [];
-    for (const id of ids) {
+    for (const id of new Set(ids)) {
       const pack = await this.loader.pack(id);
-      if (!pack) {
+      if (!pack || pack.quality === "draft" || pack.quality === "incomplete") {
         conflicts.push(`Missing evidence ${id}`);
         continue;
       }
       const { source, license, commit } = pack.provenance;
       evidence.push({ id, source, license, commit });
     }
-    const color = siteTokens[page?.[0] ?? "marketing"]!;
+    const color = siteTokens[page?.[0] ?? "marketing"] ?? siteTokens.editorial!;
     const night = siteMode && style?.id === "direction/dark-room";
     const role = (key: string, fallback: string) => {
       const value = appStyle?.tokens[key];
@@ -235,7 +319,13 @@ export class DesignService {
       background: role("ground", night ? "#121212" : color[0]),
       text: role("text", night ? "#FAF7EF" : color[1]),
       accent: role("accent", night ? "#FFD685" : color[2]),
-      spacing: "4 / 8 / 12 / 16 / 24 / 32",
+      spacing:
+        intent.density === "comfortable"
+          ? "8 / 16 / 24 / 32 / 48"
+          : intent.density === "compact"
+            ? "4 / 8 / 12 / 16 / 20"
+            : "4 / 8 / 12 / 16 / 24 / 32",
+      ...pageStyle?.colors,
       ...context?.tokens,
     };
     // Only compare opaque, resolved colors. Preserve any supplied project roles.
@@ -258,22 +348,86 @@ export class DesignService {
           );
       }
     }
-    const adaptation = `${guidance[platform][0]} ${platform === "web" ? "" : (flow?.[platform] ?? "")}`;
+    const adaptation = [
+      guidance[platform][0],
+      platform === "web"
+        ? ""
+        : intent.compact && flow?.task === "Support triage"
+          ? platform === "ios"
+            ? "Push the selected conversation by ticket ID and keep drafts above the keyboard."
+            : "Store the selected ticket ID and draft across rotation. Back restores the queue position."
+          : flow?.[platform],
+      intent.reduced ? "Disable nonessential motion." : "",
+      intent.adjustments,
+    ]
+      .filter(Boolean)
+      .join(" ");
     const systemLayout =
-      "Map semantic roles to component states. Resolve aliases across themes, then exercise controls in a compact and a spacious composition.";
-    const layout =
-      flow?.layout ??
-      page?.[4] ??
-      widget?.[3] ??
-      (isSystem
-        ? systemLayout
-        : "Identify the primary task. Put its current state, next action and recovery path together before introducing secondary controls.");
+      "Map semantic roles to component states. Resolve aliases across themes and exercise controls in compact and spacious compositions.";
+    const fallback =
+      "Identify the current state, next action and recovery path. Reveal secondary controls on demand.";
+    const primary =
+      flow?.layout ?? page?.[4] ?? widget?.[3] ?? (isSystem ? systemLayout : fallback);
+    const phoneLayout =
+      flow?.phone ?? page?.[4] ?? widget?.[3] ?? (isSystem ? systemLayout : fallback);
+    const layout = [
+      intent.compact
+        ? `Single column. ${phoneLayout}`
+        : intent.wide && flow
+          ? `Keep navigation, work area and contextual details independently resizable. ${primary}`
+          : flow
+            ? `${primary} On compact widths: ${phoneLayout}`
+            : primary,
+      intent.novice
+        ? "Explain the first decision inline. Defer advanced options until requested."
+        : intent.expert
+          ? "Keep repeated actions available and preserve filters between operations."
+          : "",
+      context.preserve?.length ? `Preserve ${context.preserve.join(", ")}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const typeAdvice = intent.novice
+      ? "Use familiar labels and a distinct instructional line."
+      : quantitative
+        ? "Align comparable quantities with tabular digits. Keep units in headers."
+        : "Use short headings with a distinct secondary line.";
+    const typography =
+      context.typography ??
+      (platform === "web"
+        ? (pageStyle?.typography ??
+          (type?.kind === "type" ? `${type.name} or a matching local face. ` : "") + typeAdvice)
+        : (platform === "ios"
+            ? "Use Dynamic Type headline, body and caption styles. "
+            : "Use Material titleMedium, bodyLarge and labelMedium with scalable text. ") +
+          typeAdvice);
+    const motion = intent.reduced
+      ? "Disable decorative transitions. Update instantly and announce the result."
+      : (pageStyle?.motion ??
+        (quantitative
+          ? "Keep figures stationary during refresh. Briefly highlight the changed row with a text marker."
+          : flow
+            ? "Preserve position when opening detail. Make transitions interruptible and return focus on dismissal."
+            : "Reflect activation immediately. Stop transitions on dismissal."));
+    const engineState = {
+      snapshot,
+      engine: VERSION,
+      platform,
+      ids: evidence.map((e) => e.id),
+      density: intent.density,
+      motion: intent.reduced ? ("reduced" as const) : context.motion,
+      navigation: context.navigation,
+      typography: context.typography,
+      tokens: Object.keys(context.tokens).length ? context.tokens : undefined,
+    };
     const playbook =
       domain?.kind === "domain" && (siteMode || !domain.launchTier)
         ? domain.playbook
         : (await this.loader.domains()).find((d) => d.id === "domain/product-surfaces")?.playbook;
     const states = [
-      flow?.recovery ??
+      (task === "exhibition"
+        ? "If a session fills, retain the party size and accessibility preferences. Show the next available time."
+        : flow?.recovery) ??
         (siteMode
           ? "Preserve readable text and a direct next step even when media fails."
           : "Show pending, disabled, invalid and completed states without layout shifts."),
@@ -284,7 +438,28 @@ export class DesignService {
       guidance[platform][1],
       "Verify contrast in each theme, RTL reading order and reduced motion. Render and inspect again after corrections.",
     ];
+    if (mode === "review")
+      checks.unshift(
+        "Reproduce the task in the supplied interface. Separate observed barriers and evidence from unverified suggestions. Leave files unchanged.",
+      );
+    if (mode === "redesign")
+      checks.unshift(
+        "Compare completion, focus and recovery against the baseline. Identify what must survive migration.",
+      );
+    if (mode === "extend")
+      checks.unshift(
+        "Exercise adjacent screens and compare existing component states before and after the change.",
+      );
     const output = {
+      continuity: engineState as DesignRequest["previous"],
+      composition: pageStyle?.composition,
+      omitted: [] as string[],
+      nativeReference:
+        platform === "ios"
+          ? "https://developer.apple.com/design/human-interface-guidelines/accessibility"
+          : platform === "android"
+            ? "https://developer.android.com/develop/ui/compose/accessibility/semantics"
+            : undefined,
       schemaVersion: 1,
       snapshot,
       task,
@@ -296,9 +471,11 @@ export class DesignService {
         explicit || inferred ? [] : ["Assumed web. Specify ios or android for native guidance."],
       clarification: multiple
         ? "Which platform should lead? Request a separate pass per platform."
-        : known
-          ? undefined
-          : "Who uses this interface, what task must succeed and which platform is targeted?",
+        : conflicts.some((v) => v.includes("requirements conflict"))
+          ? "Which layout requirement takes priority?"
+          : known
+            ? undefined
+            : "Who uses this interface, what task must succeed and which platform is targeted?",
       conflicts,
       layout,
       states,
@@ -314,18 +491,17 @@ export class DesignService {
         style?.kind === "direction" || style?.kind === "app-style"
           ? summarize(style.idea, 320)
           : undefined,
-      typography: siteMode
-        ? color[3]
-        : "Use platform text styles, tabular numeric columns, one emphasized title and readable secondary labels.",
-      motion:
-        "Use motion for spatial changes only. Keep task completion visible with animation disabled.",
+      typography,
+      motion,
       policy:
         mode === "review"
           ? "Compare the rendered baseline with these criteria. Report observed issues separately from suggestions."
           : mode === "create"
             ? "Use one direction. Verify semantic token pairs before applying them."
-            : "Reuse existing components and tokens first. Explain any proposed deviation and preserve established interactions.",
-      reuse: context?.components ?? [],
+            : mode === "redesign"
+              ? "Identify retained conventions, proposed replacements and a reversible migration for each changed pattern."
+              : "Reuse existing components and tokens first. Explain any proposed deviation and preserve established interactions.",
+      reuse: [...new Set([...(context.components ?? []), ...(context.preserve ?? [])])],
       constraints: context?.constraints ?? [],
       audience: context?.audience,
       stack: context?.stack,
@@ -346,13 +522,19 @@ export class DesignService {
     };
     if (estimateTokens(output) <= maxTokens) return output;
     output.truncated = true;
+    output.omitted = ["detail", "continuity"];
+    output.continuity = undefined;
+    output.composition = undefined;
+    output.nativeReference = undefined;
     output.domainAdvice = undefined;
     output.rationale = undefined;
     output.alternatives = undefined;
     if (estimateTokens(output) <= maxTokens) return output;
+    output.omitted.push("secondary checks", "typography", "motion");
     output.checks = checks.slice(0, 2);
     output.states = states.slice(0, 1);
-    const { motion: _motion, typography: _typography, ...compact } = output;
+    const compact = { ...output, motion: undefined, typography: undefined };
+    if (estimateTokens(compact) > maxTokens && evidence.length > 1) output.omitted.push("evidence");
     while (estimateTokens(compact) > maxTokens && evidence.length > 1) evidence.pop();
     if (estimateTokens(compact) > maxTokens)
       throw new Error(

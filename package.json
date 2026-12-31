@@ -1,6 +1,6 @@
 {
   "name": "tastepro",
-  "version": "2.0.0-alpha.1",
+  "version": "2.0.0-alpha.2",
   "description": "Deterministic design taste, domain playbooks, references, and a web-interface audit rubric for coding agents.",
   "type": "module",
   "license": "Apache-2.0",
