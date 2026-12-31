@@ -5,7 +5,7 @@ the existing project, requests one design direction, builds the interface and
 checks the rendered result. TastePro supplies decisions, source material and
 checks from a local snapshot. It runs without a database or a model.
 
-## Local 2.0.0-alpha.1 candidate
+## Local 2.0.0-alpha.2 candidate
 
 This checkout adds `taste_design` for web, SwiftUI and Jetpack Compose. The
 examples below using unversioned `npx` follow the public stable channel. To
@@ -24,7 +24,7 @@ start with `node dist/cli.js --http` on loopback. To opt into the companion
 skill, copy `skills/design-ui-with-tastepro/` into the client's skills directory
 after connecting the candidate. Installation alone cannot guarantee invocation.
 
-The candidate covers twelve application workflows, six website families and
+The candidate covers 22 application workflows, seven website families and
 nine component families. [Qualification](docs/qualification.md) separates
 routing tests, working references and outstanding client and native evidence.
 The impact on the quality of agent-built interfaces remains unmeasured.

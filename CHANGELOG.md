@@ -4,7 +4,18 @@ All notable changes are recorded here. The project follows semantic versioning
 for the MCP tool surface, configuration, and package API. Content counts may
 change between minor releases without breaking the tool contract.
 
-## 2.0.0-alpha.1 (local candidate)
+## 2.0.0-alpha.2 (local candidate)
+
+- Adapt offline guidance to device, project conventions, input, direction,
+  density and accessibility. Scope continuity to compatible versions and platforms.
+- Expand routing to 22 application workflows, seven website families and
+  nine component families. Add 12 web references in total and six flows per
+  native project. Native execution and comparative design review are pending.
+- Add a development benchmark, catalog inventory, isolated reviewer assignments
+  and a loopback performance probe. Require revision-specific publication approval
+  and carry the CI-tested npm archive into the release job.
+
+## 2.0.0-alpha.1 (local baseline)
 
 - Add offline `taste_design`, project context, platform adaptations, traceable
   workflow evidence, a client skill, reference applications and a pilot scorer.

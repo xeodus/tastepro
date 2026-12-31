@@ -103,3 +103,17 @@ it("builds and signs a distinct stdio image in the image job and keeps prereleas
   expect(auditImage).toContain("flavor: latest=false");
   expect(pkg.files).toContain("skills");
 });
+
+it("requires SHA-specific approval for every publisher and promotes only the tested npm tarball", () => {
+  const release = readFileSync(new URL(".github/workflows/release.yml", root), "utf8");
+  const ci = readFileSync(new URL(".github/workflows/ci.yml", root), "utf8");
+  expect(release).toContain('test "$APPROVED_SHA" = "$GITHUB_SHA"');
+  expect(release).toContain('test "$QUALIFIED_SHA" = "$GITHUB_SHA"');
+  for (const job of ["binaries", "image", "audit-image", "npm", "registry"]) {
+    const block = release.split(`\n  ${job}:\n`)[1]?.split(/\n {2}[\w-]+:\n/)[0];
+    expect(block).toMatch(/needs: .*\bapproval\b/);
+  }
+  expect(ci).toContain("name: verified-npm");
+  expect(release).toContain("name: verified-npm");
+  expect(release).toContain('npm publish "$tarball"');
+});

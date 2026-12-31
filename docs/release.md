@@ -4,8 +4,18 @@
 
 Review [qualification](qualification.md) and obtain publication approval for
 the exact commit and channel. A local build or successful CI run alone does
-not authorize publication. Tagging starts the publishing workflow, including
-GitHub Releases and GHCR even when npm is disabled.
+not authorize publication. Tagging starts verification. Publication requires
+a matching approval even when npm is disabled.
+
+- Protect the `tastepro-publication` environment with required reviewers and
+  restrict who can create release tags and change workflow files. Set its
+  `TASTEPRO_APPROVED_SHA` to the full approved commit hash. For stable tags,
+  record independent qualification first and set `TASTEPRO_QUALIFIED_SHA` to
+  that same hash. Leave both unset by default and clear them after release.
+  These variables are maintainer attestations. The workflow cannot independently
+  establish review quality or configure repository protection.
+- The verified npm artifact expires after seven days. If it expires, repeat
+  verification and approval before attempting publication.
 
 - Align the changelog, package version and both package entries in
   `server.json`. The OCI tag ends in `-stdio`. Update the lockfile when needed.
@@ -31,8 +41,8 @@ GitHub Releases and GHCR even when npm is disabled.
   and provenance, and signs the digest.
 - **audit-image:** builds the Node/Playwright audit image for `linux/amd64`,
   pushes the `-audit` tag, and signs it.
-- **npm:** publishes `tastepro` to npmjs with provenance through trusted
-  publishing. Gated by `NPM_PUBLISH=true`.
+- **npm:** downloads the exact archive installed in CI and publishes it to npmjs
+  with provenance through trusted publishing. Gated by `NPM_PUBLISH=true`.
 - **registry:** installs `mcp-publisher`, validates `server.json`, authenticates
   with GitHub OIDC, and publishes to the official MCP Registry. Gated by
   `MCP_REGISTRY_PUBLISH=true`; requires npm, both image jobs and the binary job to succeed.

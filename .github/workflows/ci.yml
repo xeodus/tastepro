@@ -109,7 +109,16 @@ jobs:
             exit 1
           fi
 
+          cp ./tastepro-*.tgz "$GITHUB_WORKSPACE/"
           rm -rf "$work"
+
+      - name: Retain the installed tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-npm
+          path: tastepro-*.tgz
+          if-no-files-found: error
+          retention-days: 7
 
   binaries:
     name: Standalone binary
@@ -276,7 +285,7 @@ jobs:
         if: always()
         with:
           name: web-references
-          path: artifacts/qualification/web/
+          path: artifacts/alpha2/web/
 
   ios:
     name: Compile SwiftUI references
@@ -288,7 +297,7 @@ jobs:
       - working-directory: examples/ios
         run: |
           xcodegen generate
-          xcodebuild -project NorthDesk.xcodeproj -scheme NorthDesk -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project NorthDesk.xcodeproj -scheme NorthDesk -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing
 
   android:
     name: Compile Compose references
@@ -304,4 +313,4 @@ jobs:
         with:
           gradle-version: "8.13"
       - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
-      - run: gradle -p examples/android assembleDebug
+      - run: gradle -p examples/android assembleDebug assembleDebugAndroidTest
