@@ -113,6 +113,10 @@ export function summarizePilot(
   )
     throw new Error("Expected all distinct outcomes including failed builds");
   const tallies: { legacy: number[]; unaided: number[] } = { legacy: [], unaided: [] };
+  const strata = new Map<
+    string,
+    { client: string; platform: string; legacy: number[]; unaided: number[] }
+  >();
   const reviewed = new Set<string>();
   const seen = new Set<string>();
   for (const p of plan.pairs) {
@@ -159,12 +163,22 @@ export function summarizePilot(
         new Set(choices.map((v) => v.reviewer)).size !== choices.length
       )
         throw new Error("Two independent reviewers required per pair");
+      const primary = assigned
+        .slice(0, 2)
+        .map((seat) => choices.find((v) => v.reviewer === seat)?.choice);
+      if (primary.includes(undefined)) throw Error("Both primary reviewers are required");
+      if (choices.length === 3 && primary[0] === primary[1])
+        throw Error("No adjudication after agreement");
       const scores = choices.map((v) => score(v.choice)).sort();
       if (scores.length === 2 && scores[0] !== scores[1])
         throw new Error("Third reviewer required for disagreement");
       preference = scores[1]!;
     }
     tallies[control.arm].push(preference);
+    const { client, platform } = control;
+    const stratum = [client, platform].join("/");
+    if (!strata.has(stratum)) strata.set(stratum, { client, platform, legacy: [], unaided: [] });
+    strata.get(stratum)![control.arm].push(preference);
   }
   const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
   if (tallies.legacy.length !== count / 3 || tallies.unaided.length !== count / 3)
@@ -182,6 +196,13 @@ export function summarizePilot(
   });
   return {
     pilotOnly: true,
+    strata: Array.from(strata.values(), ({ client, platform, legacy, unaided }) => ({
+      client,
+      platform,
+      comparisons: legacy.length + unaided.length,
+      legacy: average(legacy),
+      unaided: average(unaided),
+    })),
     arms,
     totalCostUSD: outcomes.reduce((n, r) => n + r.costUSD, 0),
     preference: { legacy: average(tallies.legacy), unaided: average(tallies.unaided) },

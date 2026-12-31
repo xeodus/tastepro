@@ -86,6 +86,8 @@
     "verify:web": "node --import tsx scripts/verify-web.ts",
     "smoke:binary": "bun scripts/smoke-binary.ts",
     "prepublishOnly": "bun run build && bun run validate && bun run test",
+    "eval:inventory": "bun scripts/inventory.ts",
+    "eval:performance": "bun scripts/performance.ts",
     "eval:plan": "bun scripts/pilot.ts plan",
     "eval:preflight": "bun scripts/pilot.ts preflight",
     "eval:run": "bun scripts/pilot.ts run",

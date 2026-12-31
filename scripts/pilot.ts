@@ -103,15 +103,19 @@ if (action === "preflight") {
     }
     if (action === "verify") console.info("Validated outcome metadata", outcomes.length);
     else if (action === "blind") {
-      const panels = new Map<string, typeof plan.review>();
+      const panels = new Map<string, Array<(typeof plan.review)[number] & { role: string }>>();
       for (const p of plan.review) {
         const raw = plan.pairs.find((r) => r.id === p.id)!;
         if (!byId(raw.left).success || !byId(raw.right).success) continue;
-        for (const seat of plan.assignments[p.id]!) {
+        for (const [index, seat] of plan.assignments[p.id]!.entries()) {
+          const role = index === 2 ? "reserve" : "primary";
           const dir = join(root, seat);
           await mkdir(dir, { recursive: true, mode: 0o700 });
           const { id, platform, brief, left, right } = p;
-          panels.set(seat, [...(panels.get(seat) ?? []), { id, platform, brief, left, right }]);
+          panels.set(seat, [
+            ...(panels.get(seat) ?? []),
+            { id, platform, brief, left, right, role },
+          ]);
           for (const side of ["left", "right"] as const) {
             const bytes = await readFile(join(root, raw[side], "review.png"));
             // Only accept manually inspected captures. Remove ancillary PNG metadata.

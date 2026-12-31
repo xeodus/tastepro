@@ -114,3 +114,27 @@ it("supports a limited 18 run trial, excludes unassigned reviewers and rejects r
   plan.review[0]!.right = plan.review[0]!.left;
   expect(() => validatePlan(plan)).toThrow(/alias/i);
 });
+
+it("reserves the final seat for disagreements and reports results by platform and client", () => {
+  const plan = planPilot(true);
+  const rows = plan.runs.map(({ id }) => ({
+    id,
+    invoked: false,
+    success: true,
+    tokens: 1,
+    costUSD: 0,
+    seconds: 1,
+  }));
+  const votes = plan.pairs.flatMap(({ id }) =>
+    plan.assignments[id]!.slice(0, 2).map((reviewer) => ({ reviewer, id, choice: "tie" })),
+  );
+  const first = votes[0]!;
+  const reserve = { ...first, reviewer: plan.assignments[first.id]![2]! };
+  expect(() => summarizePilot(plan, rows, [reserve, ...votes.slice(1)])).toThrow(/primary/i);
+  expect(() => summarizePilot(plan, rows, [...votes, reserve])).toThrow(/agreement/i);
+  first.choice = "left";
+  expect(() => summarizePilot(plan, rows, votes)).toThrow(/third/i);
+  const result = summarizePilot(plan, rows, [reserve, ...votes]);
+  expect(result.strata).toHaveLength(6);
+  expect(result.strata.every((s) => s.comparisons === 2)).toBe(true);
+});
