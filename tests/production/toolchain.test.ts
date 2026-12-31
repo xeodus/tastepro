@@ -34,3 +34,10 @@ describe("Bun toolchain", () => {
     expect(ci).not.toMatch(/\bnpm run\b/);
   });
 });
+
+it("builds the browser audit image from the locked Playwright installation", () => {
+  const file = readFileSync(new URL("Dockerfile.audit", root), "utf8");
+  expect(file).toContain("FROM deps AS playwright");
+  expect(file).toContain("RUN ./node_modules/.bin/playwright install chromium");
+  expect(file).not.toContain("bun add");
+});

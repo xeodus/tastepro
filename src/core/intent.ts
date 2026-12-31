@@ -4,18 +4,29 @@ export function interpretMode(
   brief: string,
   existing: boolean,
 ): NonNullable<DesignRequest["mode"]> {
-  if (
-    /^(?:please )?(?:audit|critique|evaluate|assess|review (?:my|our|this|the|a|an|existing)\b)|\breview only\b/i.test(
-      brief.trim(),
-    ) &&
-    !/^(?:review (?:a|an) (?:split shipment|transaction|order|payment|request))\b/i.test(
-      brief.trim(),
-    )
-  )
-    return "review";
+  const request = brief.trim().replace(/^(?:(?:can|could|would|will) you\s+)?(?:please\s+)?/i, "");
+  // "Review" can be an operator action inside the product or an instruction
+  // to inspect its design. Prefer explicit UI and evaluation cues.
+  const critique =
+    /^(?:audit(?!\s+(?:log|trail|history|events?)\b)|critique|evaluate|assess)\b/i.test(request);
+  const review =
+    /^review\b/i.test(request) &&
+    (/^(?:review (?:my|our|this|the|existing)\b)/i.test(request) ||
+      (/^review (?:a|an)\b/i.test(request) &&
+        (/\b(screen|view|interface|usability|accessibility|design|layout|readability|flow|page|panel|form|dashboard|UI|UX)\b/i.test(
+          request,
+        ) ||
+          !/^review (?:a|an) (?:split shipment|transaction|order|payment|request)\b/i.test(
+            request,
+          ))));
+  if (critique || review || /\breview only\b/i.test(brief)) return "review";
   if (/\b(redesign|rework|overhaul|rethink|replace the layout)\b/i.test(brief)) return "redesign";
   if (
     existing ||
+    /^(?:improve|update|modify|adjust)\b.*\b(?:my|our|this|current|existing)\b/i.test(request) ||
+    /\b(?:keep|retain|preserve) (?:our|my|existing|current) (?:\w+ ){0,3}(?:tabs|navigation|components|tokens|layout|styles?)\b/i.test(
+      brief,
+    ) ||
     /\b(extend|refine|existing|(preserve|keep) (our|the|current) (design system|style|navigation|layout|components|tokens)|add .+ to (my|our|the))\b/i.test(
       brief,
     )

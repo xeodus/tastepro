@@ -317,3 +317,18 @@ it("discloses lost context across continuity changes and retains task-specific c
   expect(JSON.stringify(r)).toMatch(/disable|instant|reduced/i);
   expect(estimateTokens(r)).toBeLessThanOrEqual(512);
 });
+
+it.each([
+  ["Can you review my inventory table?", "review"],
+  ["Review an order details screen for readability", "review"],
+  ["Could you please critique this dashboard?", "review"],
+  ["Review a payment and approve it", "create"],
+  ["Review a split shipment and delayed parcel", "create"],
+  ["Build a review screen for pending payments", "create"],
+  ["Improve the accessibility of my billing page", "extend"],
+  ["Keep our native bottom tabs when adding order tracking", "extend"],
+  ["Audit log viewer for a support app", "create"],
+  ["Review only. Do not redesign the site.", "review"],
+])("keeps review requests separate from actions inside a product for %s", async (brief, mode) => {
+  expect((await ctx.design.recommend({ brief })).mode).toBe(mode);
+});

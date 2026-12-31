@@ -17,7 +17,6 @@
 
 ARG BUN_VERSION=1.4.4
 ARG NODE_VERSION=22
-ARG PLAYWRIGHT_VERSION=1.65.0
 
 FROM oven/bun:${BUN_VERSION} AS deps
 WORKDIR /app
@@ -36,13 +35,9 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
-FROM oven/bun:${BUN_VERSION} AS playwright
-WORKDIR /pw
-ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
-    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
-COPY package.json bun.lock ./
-RUN bun add --no-save playwright@${PLAYWRIGHT_VERSION} \
-    && bunx playwright install chromium
+FROM deps AS playwright
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN ./node_modules/.bin/playwright install chromium --only-shell
 
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 WORKDIR /app
@@ -55,18 +50,18 @@ ENV NODE_ENV=production \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=playwright /pw/node_modules/playwright ./node_modules/playwright
-COPY --from=playwright /pw/node_modules/playwright-core ./node_modules/playwright-core
+COPY --from=playwright /app/node_modules/playwright ./node_modules/playwright
+COPY --from=playwright /app/node_modules/playwright-core ./node_modules/playwright-core
 COPY --from=playwright /ms-playwright /ms-playwright
+# Install Chromium's OS libraries in the runtime image. The Bun builder only
+# downloads the browser; these packages must exist where Node runs it.
+RUN node node_modules/playwright/cli.js install-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY content ./content
 COPY LICENSE NOTICE ATTRIBUTION.md README.md ./
-# Install Chromium's OS libraries in the runtime image. The Bun builder only
-# downloads the browser; these packages must exist where Node runs it.
-RUN node node_modules/playwright/cli.js install-deps chromium \
-    && rm -rf /var/lib/apt/lists/* \
-    && chown -R node:node /app /ms-playwright
 
 USER node
 
