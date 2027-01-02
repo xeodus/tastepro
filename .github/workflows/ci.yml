@@ -373,4 +373,9 @@ jobs:
         with:
           gradle-version: "8.13"
       - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
-      - run: gradle -p examples/android assembleDebug assembleDebugAndroidTest
+      - name: Package Android app and instrumentation tests
+        run: |
+          gradle -p examples/android --stacktrace --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g assembleDebug assembleDebugAndroidTest
+          for apk in examples/android/build/outputs/apk/{debug,androidTest/debug}/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          done
