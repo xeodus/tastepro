@@ -31,10 +31,11 @@ afterAll(async () => {
 });
 
 describe("stdio MCP server", () => {
-  it("advertises exactly the four read-only tools", async () => {
+  it("advertises exactly the five read-only tools", async () => {
     const tools = await client.listTools();
     expect(tools.tools.map((tool) => tool.name).sort()).toEqual([
       "taste_audit",
+      "taste_design",
       "taste_get",
       "taste_guidelines",
       "taste_search",

@@ -1,100 +1,103 @@
-# Release
+# Releasing TastePro
 
-## One-time repository setup
+The [release workflow](../.github/workflows/release.yml) runs on version tags.
+The distribution targets are npm, signed standalone binaries and self-hosted
+GHCR images. Managed hosting is separate. Use a protected main branch, tag
+rules for `v*` and a restricted `tastepro-publication` environment. Restrict
+workflow edits and publisher administration to trusted maintainers.
 
-1. Create the GitHub repository and push `main`.
-2. Enable branch protection for `main`, Dependabot alerts, CodeQL, and secret
-   scanning.
-3. **First publish only.** Create a granular access token on npmjs.com:
-   **Bypass 2FA enabled**, **All Packages**, **Read and write (publish and
-   stage)**, **1-day expiry**. Store it as the `NPM_TOKEN` secret and set
-   `NPM_PUBLISH=true`.
-   npm's banner about bypass-2FA restrictions is expected: account changes are
-   already blocked, but direct publishing still works until **January 2027**.
-   This token is a one-time bridge; revoke it after the release. Trusted
-   publishing replaces it for 1.2.0+.
-4. After the first release is live, configure the trusted publisher:
+## Prepare the candidate
 
-   ```bash
-   npm trust github tastepro \
-     --file release.yml \
-     --repo xeodus/tastepro \
-     --allow-publish
-   ```
+1. Align `package.json`, both entries in `server.json`, the changelog,
+   `release-notes.md` and install examples. Run
+   `bash scripts/release/check.sh "v$(jq -r .version package.json)"`.
+   Only stable, alpha, beta and rc versions are accepted. A beta uses npm
+   `next`, versioned images and a GitHub prerelease. Stable uses `latest`
+   and also updates the HTTP minor tag. The MCP Registry job is stable-only.
+2. Check [qualification](qualification.md), inspect the combined diff, and
+   verify `actionlint .github/workflows/*.yml` and `shellcheck scripts/release/*.sh`.
+   Open a PR and wait for checks, including native build results, before
+   merging. Native guidance is experimental throughout this beta.
+3. Configure npm trusted publishing for `xeodus/tastepro`, workflow
+   `release.yml`, with no environment on the npm job. Use GitHub-hosted
+   runners, Node 24 and npm 11.5.1 or newer. Set the repository variable
+   `NPM_PUBLISH=true`. A missing opt-in blocks all publishers. Keep GHCR
+   public and connected to this repository. For stable registry publishing
+   also set `MCP_REGISTRY_PUBLISH=true`.
+4. Confirm the approved tag and channel. Set environment variable
+   `TASTEPRO_APPROVED_SHA` in the GitHub Actions environment to the exact
+   merged main commit. For stable releases only, attest completion of the
+   agreed platform checks by setting `TASTEPRO_QUALIFIED_SHA` to the same
+   value. These variables are maintainer decisions. They cannot validate
+   design quality. Clear approvals after the run.
+5. Tag that exact SHA once. Never move a public tag. Use an authorized
+   maintainer account and push only the release tag. Watch the run through
+   completion. The approval gate checks both the remote tag and main.
 
-   This requires npm 11.15+, 2FA on the npm account, and write access to the
-   package. Then revoke `NPM_TOKEN`; later releases authenticate through OIDC.
-   A new trusted publisher configuration expires if its first publish does not
-   happen within 2 days, so configure it just before the next release.
-5. Set the repository variable `MCP_REGISTRY_PUBLISH=true`.
-6. After the first image publish, set the GHCR package visibility to public if
-   users should pull without authentication.
+## Artifact flow
 
-## Cut a release
+CI builds the tarball once, installs it in a fresh consumer and checks the
+public imports, CLI, static audit, MCP stdio and snapshot hash. CI builds all
+four binaries once and runs the downloaded targets on Linux and macOS across
+ARM64 and x64. Keep artifact checksums with the tested bytes. CI also checks
+project tests, coverage, content, HTTP, browser examples, native compilation
+and local OAuth. The release adds a real Keycloak exercise.
 
-1. Update `CHANGELOG.md` and the version in `package.json`.
-2. If dependencies changed, run `bun install` so `bun.lock` matches.
-3. Commit the version and changelog changes.
-4. Tag and push:
+After approval, native Linux runners build each image variant with provenance
+and SBOMs. They push by digest, pull and test the exact images, including
+stdio discovery, HTTP auth and Chromium overflow detection. The signing job
+assembles both architectures for each variant, signs and verifies the indexes,
+then binds the image digests, npm archive, binaries and commit to signed
+checksums. Release jobs verify this bundle before promotion. Staging indexes
+use unique run IDs and are never the recommended install tags.
 
-   ```bash
-   git tag v1.2.3
-   git push origin main v1.2.3
-   ```
+npm publishes the verified tarball using OIDC and checks registry integrity
+and channel. The image job promotes the signed digests, then GitHub uploads
+assets to a draft, publishes it and downloads them again for verification.
+Stable registry publication uses a verified publisher binary. Check public
+access from a clean consumer before announcing.
 
-   The `verify` job fails if the tag does not match `package.json`.
+## Verify an external release
 
-## What the workflow does
-
-- **verify:** `bun ci`, `bun audit`, typecheck, lint, content validation, tests,
-  build, HTTP smoke, local-JWKS OAuth smoke, and `npm pack --dry-run`.
-- **oauth:** starts the reference Keycloak realm and runs `bun run smoke:oauth`.
-- **binaries:** builds macOS arm64/x64 and Linux arm64/x64, smokes the Linux
-  binary, writes `SHA256SUMS`, signs it with cosign, and publishes a GitHub
-  Release.
-- **image:** builds the multi-arch Bun server image, pushes to GHCR with SBOM
-  and provenance, and signs the digest.
-- **audit-image:** builds the Node/Playwright audit image for `linux/amd64`,
-  pushes the `-audit` tag, and signs it.
-- **npm:** publishes `tastepro` to npmjs with provenance through trusted
-  publishing. Gated by `NPM_PUBLISH=true`.
-- **registry:** installs `mcp-publisher`, validates `server.json`, authenticates
-  with GitHub OIDC, and publishes to the official MCP Registry. Gated by
-  `MCP_REGISTRY_PUBLISH=true`; requires the npm and image jobs to succeed.
-
-`server.json` must list the exact npm version and the OCI image tag for the
-release. The package test enforces version parity; the registry rejects
-mismatches.
-
-## Verify a release
+Use a clean directory and the intended version. The commands below use
+the beta. Verify the signature before relying on the checksums.
 
 ```bash
-gh release download v1.2.3 --pattern 'tastepro-*' --pattern 'SHA256SUMS*'
-sha256sum -c SHA256SUMS
-cosign verify-blob SHA256SUMS \
-  --bundle SHA256SUMS.bundle \
-  --certificate-identity-regexp 'https://github.com/<owner>/tastepro' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-
-docker pull ghcr.io/<owner>/tastepro:1.2.3
-cosign verify ghcr.io/<owner>/tastepro:1.2.3 \
-  --certificate-identity-regexp 'https://github.com/<owner>/tastepro' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-
-npm view tastepro version
-npm audit signatures
-curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.xeodus/tastepro" \
-  | jq -e '.servers | length > 0'
+version=2.0.0-beta.1
+tag="v$version"
+repo=xeodus/tastepro
+identity="https://github.com/$repo/.github/workflows/release.yml@refs/tags/$tag"
+issuer=https://token.actions.githubusercontent.com
+gh release download "$tag" --repo "$repo"
+cosign verify-blob --bundle SHA256SUMS.bundle --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+test "$(cat revision.txt)" = "$(gh api "repos/$repo/commits/$tag" --jq .sha)"
+while read -r name ref; do
+  cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$ref"
+  test "$(docker buildx imagetools inspect "$name" --format '{{json .Manifest}}' | jq -r .digest)" = "${ref#*@}"
+done < images.txt
+npm view tastepro dist-tags --json
+npm view "tastepro@$version" dist.integrity dist.attestations --json
+npx --yes "tastepro@$version" info
 ```
 
-Run the container with `TASTEPRO_ALLOWED_HOSTS` set; the image binds `0.0.0.0`
-and fails closed without it.
+Check `taste_design` and a real stdio call from a separate client project.
+Use `-stdio` for MCP over Docker stdin. Use the unsuffixed image for HTTP,
+with allowed hosts and auth configured. See [install](install.md).
 
-For the audit image, run with `--shm-size=1g --memory=2g --cpus=2` and call
-`taste_audit` with `mode: "browser"`.
+## Recovery
 
-## Rollback
+Distribution services cannot commit atomically. Check the failed job and
+public state before retrying. Re-run failed jobs within seven days to reuse
+the original signed files. The npm step accepts an already-published version
+only when registry integrity and the expected channel agree. A conflicting
+versioned image stops promotion. If the GitHub release is already public the
+job checks its downloads instead of replacing them.
 
-Deploy the previous image tag or binary. Content is immutable per artifact, so
-rollback also rolls back the catalog and content hash. If you use an external
-`TASTEPRO_CONTENT_DIR`, roll that back at the same time.
+For a partial rollout, keep clients on the prior verified version and digest.
+If an immutable version differs, an artifact expired, or code must change,
+issue a new version and repeat qualification. Never delete a published
+version as a retry mechanism. Only move public channels or deprecate a bad
+package with authorization. After rollback, recheck discovery, auth, content
+hash and representative calls. Roll back external content overrides together
+with the executable and discard incompatible continuity data.

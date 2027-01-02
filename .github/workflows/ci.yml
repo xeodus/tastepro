@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -20,15 +21,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
       - name: Install
         run: bun ci
+
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: bash scripts/release/check.sh "$GITHUB_REF_NAME"
 
       - name: Audit
         run: bun audit
@@ -64,15 +71,17 @@ jobs:
     needs: verify
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -89,7 +98,9 @@ jobs:
           npm pack --pack-destination "$work" >/dev/null
           cd "$work"
           npm init -y >/dev/null
-          npm install ./tastepro-*.tgz >/dev/null
+          npm install --ignore-scripts ./tastepro-*.tgz >/dev/null
+          npm audit --omit=dev
+          ./node_modules/.bin/tastepro design 'Support inbox' --platform ios | jq -e '.task == "Support triage" and .platform == "ios"'
           ./node_modules/.bin/tastepro info | tee info.txt
           grep -q "Catalog entries: 1007" info.txt
 
@@ -102,7 +113,23 @@ jobs:
             exit 1
           fi
 
+          node --input-type=module -e 'import {VERSION} from "tastepro"; import {createTasteProServer} from "tastepro/server"; if (!VERSION || typeof createTasteProServer !== "function") process.exit(1)'
+          ./node_modules/.bin/tastepro design "A studio website with upcoming exhibitions and workshop reservations on mobile and desktop" --platform web | jq -e '.task=="exhibition" and (.layout|startswith("Single column")|not)'
+          sha256sum tastepro-*.tgz > npm.sha256
+          cp ./tastepro-*.tgz npm.sha256 "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          TASTEPRO_BINARY="$work/node_modules/.bin/tastepro" bun run smoke:binary
           rm -rf "$work"
+
+      - name: Retain the installed tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-npm
+          path: |
+            tastepro-*.tgz
+            npm.sha256
+          if-no-files-found: error
+          retention-days: 7
 
   binaries:
     name: Standalone binary
@@ -111,10 +138,12 @@ jobs:
     needs: verify
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
@@ -122,10 +151,44 @@ jobs:
         run: bun ci
 
       - name: Build binary
-        run: bun run build:binaries
+        run: bun run build:binaries:all
 
       - name: Smoke binary
         run: bun run smoke:binary
+
+      - name: Retain binaries and checksums
+        run: cd dist-bin && sha256sum tastepro-* > binaries.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-binaries
+          path: dist-bin/
+          if-no-files-found: error
+          retention-days: 7
+
+  platform:
+    needs: binaries
+    name: Smoke on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-binaries
+          path: dist-bin
+      - run: |
+          (cd dist-bin && shasum -a 256 -c binaries.sha256 && chmod +x tastepro-*)
+          bun run smoke:binary
 
   coverage:
     name: Coverage
@@ -133,10 +196,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
@@ -148,13 +213,15 @@ jobs:
 
   docker-audit:
     name: Docker audit image
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: verify
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build audit image
         run: docker build -f Dockerfile.audit -t tastepro:audit .
@@ -176,6 +243,12 @@ jobs:
           curl -fsS http://127.0.0.1:3000/healthz | jq -e '.status == "ok"'
           test "$(docker inspect -f '{{.Config.User}}' tastepro-audit-ci)" = "node"
 
+          curl -fsS http://127.0.0.1:3000/mcp \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -H 'Authorization: Bearer ci-token' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"taste_audit","arguments":{"mode":"browser","html":"<div style=\"width:5000px\">Wide</div>"}}}' \
+            | jq -e '.result.structuredContent.findings | any(.rule == "horizontal-overflow")'
+
       - name: Audit image logs
         if: always()
         run: docker logs tastepro-audit-ci || true
@@ -191,7 +264,24 @@ jobs:
     needs: verify
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Exercise the registry stdio image
+        run: |
+          bun ci
+          docker build --target stdio -t tastepro:stdio .
+          cat > "$RUNNER_TEMP/stdio" <<'SH'
+          #!/bin/sh
+          if [ "$1" = "--stdio" ]; then exec docker run -i --rm tastepro:stdio; fi
+          exec docker run --rm tastepro:stdio bun dist/cli.js "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/stdio"
+          TASTEPRO_BINARY="$RUNNER_TEMP/stdio" bun run smoke:binary
 
       - name: Build image
         run: docker build -t tastepro:ci .
@@ -228,3 +318,64 @@ jobs:
       - name: Remove container
         if: always()
         run: docker rm -f tastepro-ci || true
+
+  web:
+    name: Exercise web references and browser audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun ci
+      - run: bunx playwright install --with-deps chromium firefox webkit
+      - run: bun run verify:web
+      - run: bun run verify:review
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: web-references
+          path: artifacts/alpha2/web/
+
+  ios:
+    name: Compile SwiftUI references
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install xcodegen
+      - working-directory: examples/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project NorthDesk.xcodeproj -scheme NorthDesk -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing
+
+  android:
+    name: Compile Compose references
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "8.13"
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      - name: Package Android app and instrumentation tests
+        run: |
+          gradle -p examples/android --stacktrace --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g assembleDebug assembleDebugAndroidTest
+          for apk in examples/android/build/outputs/apk/{debug,androidTest/debug}/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          done

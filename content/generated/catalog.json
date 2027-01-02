@@ -24,9 +24,9 @@
       "food production"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -89,9 +89,9 @@
       "design practice"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -120,9 +120,9 @@
       "ev"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -185,9 +185,9 @@
       "discord"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -249,9 +249,9 @@
       "protocol"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -282,9 +282,9 @@
       "exhibition"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -318,9 +318,9 @@
     "moods": [
       "technical"
     ],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -458,9 +458,9 @@
       "environment"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -490,9 +490,9 @@
       "summit"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -523,9 +523,9 @@
       "luxury"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -591,9 +591,9 @@
       "athletic"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -623,9 +623,9 @@
       "player"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -656,9 +656,9 @@
       "citizen"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -722,9 +722,9 @@
       "risk"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -755,9 +755,9 @@
       "counsel"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -788,9 +788,9 @@
       "fulfillment"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -820,9 +820,9 @@
       "supply"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -852,9 +852,9 @@
       "classifieds"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -919,9 +919,9 @@
       "instrument"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -984,9 +984,9 @@
       "editorial photography"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -1089,9 +1089,9 @@
       "collaboration"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -1189,9 +1189,9 @@
       "omnichannel"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -1222,9 +1222,9 @@
       "zero trust"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -1255,9 +1255,9 @@
       "fitness event"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false
@@ -1284,9 +1284,9 @@
       "carrier"
     ],
     "moods": [],
-    "quality": "reference",
-    "status": "planned",
-    "depth": "taxonomy",
+    "quality": "verified",
+    "status": "available",
+    "depth": "seed",
     "source": "tastepro",
     "metrics": {
       "launchTier": false

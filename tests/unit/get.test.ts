@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { estimateTokens } from "../../src/core/budget.js";
 import type { DomainPack, ReferencePack } from "../../src/core/schema.js";
 import { createTasteProContext } from "../../src/server/context.js";
+import { legacyContext } from "../fixtures/legacy-context.js";
 
 const context = createTasteProContext();
 
@@ -54,6 +55,7 @@ describe("get service", () => {
   });
 
   it("points taxonomy-only domains at same-family playbooks", async () => {
+    const context = legacyContext();
     const response = await context.get.get({ ids: "domain/automotive", format: "brief" });
     const pack = firstPack(response) as BriefPack & {
       questions: string[];
@@ -76,6 +78,7 @@ describe("get service", () => {
   });
 
   it("does not claim a fallback when the family has no playbook", async () => {
+    const context = legacyContext();
     const response = await context.get.get({ ids: "domain/energy-climate", format: "brief" });
     const pack = firstPack(response) as BriefPack & {
       familyFallback?: { family: string; note: string; playbooks: unknown[] };
@@ -151,6 +154,7 @@ describe("get service", () => {
   });
 
   it("renders family fallback and questions for a taxonomy-only domain", async () => {
+    const context = legacyContext();
     const response = await context.get.get({
       ids: "domain/automotive",
       format: "markdown",

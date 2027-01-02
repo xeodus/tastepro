@@ -4,6 +4,43 @@ All notable changes are recorded here. The project follows semantic versioning
 for the MCP tool surface, configuration, and package API. Content counts may
 change between minor releases without breaking the tool contract.
 
+## 2.0.0-beta.1 (public beta)
+
+- Introduce offline `taste_design` for web tasks, with experimental SwiftUI
+  and Compose guidance. Review [2.x migration notes](docs/protocol-v2.md)
+  before embedding the server in an existing 1.x application.
+- Prefer event discovery and session recovery for workshop booking sites.
+  Respect briefs targeting both desktop and mobile regardless of word order.
+- Verify the installed archive and each standalone target, sign the release
+  checksums and promote tested multi-architecture image digests. Use npm
+  `next` for this beta. The stable channel remains unchanged.
+
+## 2.0.0-alpha.2 (local candidate)
+
+- Adapt offline guidance to device, project conventions, input, direction,
+  density and accessibility. Scope continuity to compatible versions and platforms.
+- Expand routing to 22 application workflows, seven website families and
+  nine component families. Add 12 web references in total and six flows per
+  native project. Native execution and comparative design review are pending.
+- Add a development benchmark, catalog inventory, isolated reviewer assignments
+  and a loopback performance probe. Require revision-specific publication approval
+  and carry the CI-tested npm archive into the release job.
+
+## 2.0.0-alpha.1 (local baseline)
+
+- Add offline `taste_design`, project context, platform adaptations, traceable
+  workflow evidence, a client skill, reference applications and a pilot scorer.
+- Expand seed coverage to 40 domains. Keep source contrast warnings visible.
+- Upgrade the MCP server runtime and retain legacy client coverage. Embedders
+  supplying a custom context must add `design`. Custom audit services must
+  implement `auditDeferred`. See [protocol changes](docs/protocol-v2.md).
+
+## 1.3.1 (unreleased maintenance candidate)
+
+- Correct budget handling, audit severity totals, reference retrieval,
+  snapshot integrity checks, HTTP handling and registry image transport.
+- Refresh runtime dependencies and add regression coverage.
+
 ## 1.3.0 - 2026-11-27
 
 ### Added

@@ -119,8 +119,17 @@ async function resolveKeySet(config: OAuthConfig): Promise<JWTVerifyGetKey> {
 
 export function createOAuthVerifier(config: OAuthConfig): OAuthVerifier {
   let keySetPromise: Promise<JWTVerifyGetKey> | undefined;
+  let retryAt = 0;
+  let delay = 1000;
   const getKeySet = (): Promise<JWTVerifyGetKey> => {
-    keySetPromise ??= resolveKeySet(config);
+    if (!keySetPromise && Date.now() < retryAt)
+      throw new Error("OIDC discovery temporarily unavailable");
+    keySetPromise ??= resolveKeySet(config).catch((error) => {
+      keySetPromise = undefined;
+      retryAt = Date.now() + delay;
+      delay = Math.min(30_000, delay * 2);
+      throw error;
+    });
     return keySetPromise;
   };
 
@@ -157,6 +166,36 @@ export function createOAuthVerifier(config: OAuthConfig): OAuthVerifier {
 
 export function hasScope(principal: { scopes: string[] }, scope: string): boolean {
   return principal.scopes.includes(scope) || principal.scopes.includes("*");
+}
+
+export interface OAuthConfigInput {
+  /** Issuer exactly as published by the IdP; never normalized. */
+  issuer: string;
+  /** Public origin, with or without a trailing slash. */
+  publicUrl: string;
+  audience?: string;
+  jwksUri?: string;
+  requiredScope?: string;
+  scopes?: string[];
+}
+
+/**
+ * Builds the resource-server config without altering the issuer string.
+ *
+ * Some IdPs, Auth0 among them, publish an issuer with a trailing slash and sign
+ * that exact value into `iss`. Normalizing the configured issuer would make
+ * every token fail issuer validation, so only the public URL is normalized.
+ */
+export function oauthConfigFrom(input: OAuthConfigInput): OAuthConfig {
+  const resource = input.publicUrl.replace(/\/$/, "");
+  return {
+    issuer: input.issuer,
+    audience: input.audience ?? `${resource}/mcp`,
+    resource,
+    requiredScope: input.requiredScope,
+    scopes: input.scopes,
+    jwksUri: input.jwksUri,
+  };
 }
 
 export function protectedResourceMetadata(config: OAuthConfig): ProtectedResourceMetadata {

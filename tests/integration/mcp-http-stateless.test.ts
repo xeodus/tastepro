@@ -64,6 +64,7 @@ describe("stateless Streamable HTTP", () => {
     const tools = await client.listTools();
     expect(tools.tools.map((tool) => tool.name).sort()).toEqual([
       "taste_audit",
+      "taste_design",
       "taste_get",
       "taste_guidelines",
       "taste_search",
@@ -106,7 +107,7 @@ describe("stateless Streamable HTTP", () => {
     });
     expect(list.status).toBe(200);
     const body = (await list.json()) as { result?: { tools?: unknown[] } };
-    expect(body.result?.tools).toHaveLength(4);
+    expect(body.result?.tools).toHaveLength(5);
 
     const call = await fetch(`${servers[1]?.url}/mcp`, {
       method: "POST",

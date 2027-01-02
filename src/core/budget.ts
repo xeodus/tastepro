@@ -115,7 +115,25 @@ const EXACT_KEYS = new Set([
 const PROTECTED_ITEM_KEYS = new Set(["id", "kind", "name", "text"]);
 
 function isExactPath(path: Path): boolean {
-  if (path.includes("provenance")) return true;
+  if (
+    path.some((part) =>
+      [
+        "provenance",
+        "quality",
+        "domains",
+        "tags",
+        "moods",
+        "status",
+        "depth",
+        "severity",
+        "missing",
+        "familyFallback",
+        "match",
+        "applied",
+      ].includes(String(part)),
+    )
+  )
+    return true;
   const last = path[path.length - 1];
   return typeof last === "string" && EXACT_KEYS.has(last);
 }
@@ -216,7 +234,7 @@ export function fitJson<T>(
     .map((key) => ({ key, array: working?.[key] }))
     .filter((entry): entry is { key: string; array: unknown[] } => Array.isArray(entry.array))
     .sort((left, right) => right.array.length - left.array.length);
-  for (const { array } of arrays) {
+  for (const { key, array } of arrays) {
     if (fits()) break;
     if (array.length === 0) continue;
     // Find the largest prefix that fits instead of removing one item at a time.
@@ -224,11 +242,11 @@ export function fitJson<T>(
     let high = array.length;
     while (low < high) {
       const middle = Math.ceil((low + high) / 2);
-      array.length = middle;
+      working[key] = array.slice(0, middle);
       if (fits()) low = middle;
       else high = middle - 1;
     }
-    array.length = low;
+    working[key] = array.slice(0, low);
   }
   if (fits()) return done();
 

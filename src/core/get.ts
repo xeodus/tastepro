@@ -2,7 +2,6 @@ import {
   clampMaxTokens,
   DEFAULT_GET_MAX_TOKENS,
   estimateTokens,
-  fitJson,
   fitText,
   MAX_TOKENS_LIMIT,
 } from "./budget.js";
@@ -703,6 +702,70 @@ export function packMarkdown(pack: Pack, familyFallback: FamilyFallbackCard[] = 
   }
 }
 
+function compactPack(pack: Pack, size: number) {
+  const base = {
+    id: pack.id,
+    kind: pack.kind,
+    name: pack.name,
+    quality: pack.quality,
+    summary: truncateAtWord(pack.summary, 180),
+  };
+  const details = { ...base, provenance: compactProvenance(pack), sourceUrl: pack.sourceUrl };
+  const intro = (value: string) => truncateAtWord(value, size);
+  switch (pack.kind) {
+    case "brand": {
+      const tokens = (values: Record<string, unknown>, limit: number) =>
+        Object.fromEntries(Object.entries(values).slice(0, limit));
+      return {
+        ...details,
+        colors: tokens(pack.colors, size >= 1500 ? 24 : 6),
+        typography: tokens(pack.typography, size >= 1500 ? 6 : 2),
+        contrastIssues: pack.contrastIssues,
+        incompleteReasons: pack.incompleteReasons,
+      };
+    }
+    case "app-pattern":
+    case "app-shell":
+      return {
+        ...details,
+        blueprint: intro(pack.blueprint),
+        phone: truncateAtWord(pack.phone, 400),
+      };
+    case "app-style":
+      return { ...details, idea: intro(pack.idea), shell: pack.shell, avoid: pack.avoid };
+    case "reference":
+      return { ...details, body: intro(pack.body), bodyTruncated: pack.body.length > size };
+    case "guideline":
+      return { ...details, text: pack.text, severity: pack.severity, category: pack.category };
+    case "palette":
+      return {
+        ...details,
+        bg: pack.bg,
+        ink: pack.ink,
+        accent: pack.accent,
+        accentInk: pack.accentInk,
+      };
+    case "type":
+      return { ...details, display: pack.display, text: pack.text };
+    case "hero":
+    case "section":
+      return { ...details, blueprint: intro(pack.blueprint), mobile: pack.mobile };
+    case "direction":
+      return { ...details, idea: intro(pack.idea), composition: intro(pack.composition) };
+    case "domain":
+      return {
+        ...details,
+        depth: pack.depth,
+        jobs: pack.playbook?.jobs,
+        trust: pack.playbook?.trust,
+      };
+    case "site":
+      return { ...details, idea: intro(pack.idea) };
+    case "motion":
+      return { ...details, description: intro(pack.description) };
+  }
+}
+
 export class GetService {
   private readonly loader: ContentLoader;
   private readonly search: SearchService;
@@ -796,31 +859,72 @@ export class GetService {
     if (response.count === 0 && missing.length === 0) {
       response.missing.push("(no ids supplied)");
     }
-    const fitted = fitJson(response, maxTokens, {
-      requiredKeys: ["format", "count", "packs", "missing", "suggestions", "truncated"],
-      optionalKeys: ["suggestions"],
-      arrayKeys: ["packs", "missing", "suggestions"],
-      itemKeys: [
-        "id",
-        "kind",
-        "name",
-        "summary",
-        "provenance",
-        "sourceUrl",
-        "quality",
-        "domains",
-        "tags",
-        "moods",
-        "status",
-        "depth",
-        "metrics",
-      ],
+    if (estimateTokens(response) <= maxTokens) return response;
+    const out: GetResponse = { format, count: 0, packs: [], missing: [], truncated: true };
+    // Prefer useful decisions for every requested pack before spending spare
+    // room on detail. Never mutate a pack, its identifiers or nested tokens.
+    const candidates = packs.map((p, i) => {
+      const identity = {
+        id: p.id,
+        kind: p.kind,
+        name: p.name,
+        quality: p.quality,
+        ...(p.kind === "reference" ? { bodyTruncated: true } : {}),
+        ...(p.kind === "brand" && p.contrastIssues.length
+          ? { contrastIssues: p.contrastIssues }
+          : {}),
+      };
+      return [
+        projected[i],
+        ...[4800, 1800, 640, 320].map((n) =>
+          compactPack(
+            p,
+            p.kind === "reference" && !request.includeBody && format === "brief"
+              ? Math.min(n, 1200)
+              : n,
+          ),
+        ),
+        {
+          ...identity,
+          sourceUrl: p.sourceUrl,
+          provenance: compactProvenance(p),
+          summary: truncateAtWord(p.summary, 128),
+        },
+        { ...identity, summary: truncateAtWord(p.summary, 128) },
+        identity,
+      ];
     });
-    return {
-      ...fitted.value,
-      count: fitted.value.packs.length,
-      truncated: fitted.truncated,
-    };
+    const chosen: number[] = [];
+    for (const options of candidates) {
+      const remaining = maxTokens - estimateTokens(out);
+      const share = remaining / (candidates.length - out.count);
+      let index = options.findIndex((v) => estimateTokens(v) + 1 <= share);
+      if (index < 0) index = options.length - 1;
+      out.packs.push(options[index]);
+      out.count++;
+      if (estimateTokens(out) > maxTokens) {
+        out.packs.pop();
+        out.count--;
+        break;
+      }
+      chosen.push(index);
+    }
+    for (const id of missing) {
+      out.missing.push(id);
+      if (estimateTokens(out) > maxTokens) {
+        out.missing.pop();
+        break;
+      }
+    }
+    for (const [i, index] of chosen.entries()) {
+      const saved = out.packs[i];
+      for (const candidate of candidates[i]!.slice(0, index)) {
+        out.packs[i] = candidate;
+        if (estimateTokens(out) <= maxTokens) break;
+        out.packs[i] = saved;
+      }
+    }
+    return out;
   }
 }
 

@@ -1,6 +1,6 @@
 # TastePro — production shipping plan
 
-Status: active
+Historical 1.x plan. See [2.x qualification](docs/qualification.md) for the current scope.
 Owner: xeodus
 Started: 2026-11-26
 Baseline: `v1.0.2`, commit `636d6a4`
@@ -75,6 +75,7 @@ green; no red PRs.
 **Goal:** `npx -y tastepro info` from a clean directory.
 
 Files:
+
 - `package.json`: add `mcpName`, `repository`, `publishConfig`
   (`access: public`, `provenance: true`); trim `files` to runtime assets.
 - `.github/workflows/release.yml`: add `publish-npm` job on tag, Node 24,
@@ -83,6 +84,7 @@ Files:
   `files`, no install scripts, version parity with `server.json`.
 
 Rules:
+
 - No `postinstall`; npm 12 blocks install scripts by default.
 - `bin` stays `./dist/cli.js`; shebang already present.
 - Version `1.1.0` for packaging + registry + protocol changes.
@@ -97,6 +99,7 @@ Rules:
 **Goal:** a canonical registry entry that aggregators can ingest.
 
 Files:
+
 - `Dockerfile`: `LABEL io.modelcontextprotocol.server.name="io.github.xeodus/tastepro"`.
 - `server.json`: schema `2025-12-11`, name, description ≤100 chars, version,
   `packages[]` for npm and oci.
@@ -115,6 +118,7 @@ Files:
 **Goal:** every recipe is current and tested.
 
 Files:
+
 - `docs/install.md`: one section per client, exact commands only.
 - `docs/clients.md`: rewritten to point at `install.md`; delete V1 shapes.
 - `README.md`: quick start becomes `npx -y tastepro`; remove "when published".
@@ -123,6 +127,7 @@ Files:
   `npx -y tastepro` or a URL.
 
 Matrix:
+
 - Claude Code: `claude mcp add tastepro -- npx -y tastepro --stdio`
 - Codex: `codex mcp add tastepro -- npx -y tastepro --stdio`
 - OpenCode V2: `opencode mcp add tastepro -- npx -y tastepro --stdio`;
@@ -139,6 +144,7 @@ Matrix:
 **Goal:** a 60-second experience on the user's own code.
 
 Command:
+
 ```bash
 npx -y tastepro audit ./index.html --fail-on error
 ```
@@ -148,6 +154,7 @@ Reads one local file, caps at 1 MB, never fetches, never stores.
 Exit code 1 when findings meet the threshold.
 
 Files:
+
 - `src/cli.ts`: `audit` command.
 - `tests/production/cli.test.ts`: pass/fail/JSON/missing-file/directory cases.
 - `docs/install.md`: "First 60 seconds".
@@ -165,6 +172,7 @@ official codemod `@modelcontextprotocol/codemod`. Spike result and exact steps:
 [`docs/protocol-v2.md`](docs/protocol-v2.md).
 
 Steps:
+
 1. Spike on a branch: install v2, run the codemod, port one tool, measure.
 2. Migrate `src/server/server.ts` (4 tools, 2 prompts, 6 resources).
 3. Implement `server/discover`: `supportedVersions`, `serverInfo`,

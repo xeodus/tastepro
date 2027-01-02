@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reconciliation · North Desk</title><link rel="stylesheet" href="desk.css">
+<header><strong>◩ North Desk</strong><small>Workspace demo · Synthetic data</small></header>
+<h1>Match a settlement</h1><p class="meta">06 May · USD · Bank reference 2094</p>
+<main><section class="line">
+<h2>$200.00</h2><p>Incoming bank deposit</p>
+<output aria-live="polite">Unmatched <strong></strong></output>
+<p class="meta" id="state"></p>
+</section>
+<article><h2>Candidate payouts</h2><div id="payouts"></div></article></main>
+<script>
+const items=[{id:"A17",gross:13000,fee:500},{id:"B04",gross:7600,fee:100}];
+const money=cents=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
+function update(){
+ const remaining=20000-items.reduce((n,i)=>n+(i.matched?i.gross-i.fee:0),0);
+ document.querySelector("output strong").textContent=money(remaining);
+ document.querySelector("#state").textContent=remaining?"Match net amounts to the bank deposit.":"Balanced. Undo a match to reopen the difference.";
+}
+for(const item of items){
+ const row=document.createElement("div");row.className="row line";
+ const label=document.createElement("div"),detail=document.createElement("div"),toggle=document.createElement("button");
+ label.textContent=`${item.id} · Net ${money(item.gross-item.fee)}`;
+ detail.className="meta";detail.textContent=`${money(item.gross)} gross − ${money(item.fee)} fee`;
+ label.append(detail);toggle.textContent=`Match ${item.id}`;
+ toggle.onclick=()=>{item.matched=!item.matched;toggle.textContent=(item.matched?"Undo ":"Match ")+item.id;update()};
+ row.append(label,toggle);document.querySelector("#payouts").append(row);
+}
+update();
+</script></html>

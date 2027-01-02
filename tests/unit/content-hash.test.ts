@@ -101,3 +101,24 @@ describe("committed snapshot hash", () => {
     expect(stats.contentHash).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+it("covers license bytes and stable source metadata", async () => {
+  const dir = await fixture();
+  await mkdir(join(dir, "sources", "licenses"), { recursive: true });
+  const license = join(dir, "sources", "licenses", "x.txt");
+  const metadata = join(dir, "generated", "sources.json");
+  await writeFile(
+    metadata,
+    JSON.stringify([{ id: "x", licenseFile: "sources/licenses/x.txt", repo: "example" }]),
+  );
+  await writeFile(license, "original");
+  const first = await computeContentHash(dir, commits);
+  await writeFile(license, "changed");
+  const second = await computeContentHash(dir, commits);
+  expect(first).not.toBe(second);
+  await writeFile(
+    metadata,
+    JSON.stringify([{ id: "x", licenseFile: "sources/licenses/x.txt", repo: "different" }]),
+  );
+  expect(await computeContentHash(dir, commits)).not.toBe(second);
+});

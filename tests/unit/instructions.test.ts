@@ -3,7 +3,13 @@ import { SERVER_INSTRUCTIONS, SKILL_MARKDOWN } from "../../src/server/instructio
 
 describe("server instructions", () => {
   it("names the tools and the build sequence", () => {
-    for (const tool of ["taste_search", "taste_get", "taste_guidelines", "taste_audit"]) {
+    for (const tool of [
+      "taste_design",
+      "taste_search",
+      "taste_get",
+      "taste_guidelines",
+      "taste_audit",
+    ]) {
       expect(SERVER_INSTRUCTIONS).toContain(tool);
       expect(SKILL_MARKDOWN).toContain(tool);
     }
@@ -46,4 +52,9 @@ describe("server instructions", () => {
     expect(SERVER_INSTRUCTIONS).toMatch(/not shipped by TastePro/i);
     expect(SKILL_MARKDOWN).toMatch(/not bundled with TastePro/i);
   });
+});
+it("teaches continuity and limits invocation to UI work", () => {
+  expect(SERVER_INSTRUCTIONS).toContain("continuity");
+  expect(SERVER_INSTRUCTIONS).toContain("unrelated");
+  expect(SKILL_MARKDOWN).toContain("experience");
 });

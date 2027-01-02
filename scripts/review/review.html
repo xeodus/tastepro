@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>TastePro · Design review</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="shell bar">
+<div class="brand"><svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#ccfa83"/><path d="M6 8H22L20 12H16L12 21H8L12 12H6Z" fill="#1c201e"/></svg>TastePro <span>Design review</span></div>
+<div class="tools"><span id="mode"></span><button type="button" id="help">How to review</button></div>
+</div></header>
+<main class="shell">
+<div class="heading"><div><div class="eyebrow" id="index"></div><h1 id="title">Compare the designs</h1></div>
+<div class="tools" id="nav"><button type="button" id="prev" aria-label="Previous comparison">←</button><button type="button" id="next" aria-label="Next comparison">→</button></div></div>
+<p id="brief"></p>
+<div class="toolbar"><fieldset id="modes" class="tools" aria-label="Compare views"></fieldset><p id="tip"></p></div>
+<div id="grid">
+<section><div class="row"><h2><b>A</b> Option A</h2><button type="button" class="expand" aria-label="Expand option A">Expand ↗</button></div><div class="stage"></div></section>
+<section><div class="row"><h2><b>B</b> Option B</h2><button type="button" class="expand" aria-label="Expand option B">Expand ↗</button></div><div class="stage"></div></section>
+</div>
+<div class="vote">
+<fieldset><legend>Which works better?</legend>
+<div class="choices">
+<label><input type="radio" name="pick" value="left"><span class="choice">Option A</span></label>
+<label><input type="radio" name="pick" value="tie"><span class="choice">Tie</span></label>
+<label><input type="radio" name="pick" value="right"><span class="choice">Option B</span></label>
+</div></fieldset>
+<label class="reason">What made the difference?<textarea id="reason" placeholder="What helped or got in the way?" maxlength="1200" rows="1"></textarea></label>
+<button type="button" id="done">Download review ↓</button>
+</div>
+<footer><span id="status" role="status"></span><span id="note"></span></footer>
+</main>
+<dialog><div class="row"><h2 id="dialogTitle">Preview</h2><button type="button" id="close">Close ×</button></div><div id="detail"></div></dialog>
+<script type="application/json" id="payload">"__REVIEW_DATA__"</script>
+<script>/*CLIENT*/</script>
+</body></html>

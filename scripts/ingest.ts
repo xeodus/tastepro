@@ -606,7 +606,7 @@ async function buildDomains(
         source: "tastepro",
         repo: "",
         commit: "workspace",
-        path: "content/taxonomy/domains.json",
+        path: playbook ? "content/domains/seed.json" : "content/taxonomy/domains.json",
         license: "Apache-2.0",
         authors: ["TastePro"],
         url: "",
@@ -992,7 +992,15 @@ async function main(): Promise<void> {
     const counts = countBy(allContent, (pack) => pack.kind);
     const quality = countBy(allContent, (pack) => pack.quality);
     await writeJson(join(staging, "generated", "sources.json"), sourceInfos);
-    await writeJson(join(staging, "sources.lock.json"), lock);
+    const pinBytes = await readFile(join(ROOT, "sources.lock.json"), "utf8").catch(
+      (err: NodeJS.ErrnoException) => {
+        if (err.code !== "ENOENT") throw err;
+        return readFile(join(options.contentDir, "sources.lock.json"), "utf8");
+      },
+    );
+    if (JSON.stringify(JSON.parse(pinBytes)) !== JSON.stringify(lock))
+      throw new Error("Source lock changed during ingest");
+    await writeText(join(staging, "sources.lock.json"), pinBytes);
 
     const contentHash = await computeContentHash(staging, lock.sources);
     const stats: Stats = {

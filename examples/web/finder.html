@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Departure station · Harbour Line</title>
+<link rel="stylesheet" href="surfaces.css">
+
+</head>
+<body>
+<header><strong>Harbour Line</strong><span>Local ferries</span></header>
+<main class="sheet"><p>Route planner / Departure</p><h1>Where from?</h1>
+<label for="search">Find a station</label>
+<input id="search" style="display:block;width:100%" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="choices">
+<div role="listbox" aria-label="Stations" id="choices" hidden></div>
+<output id="result">Search by wharf or neighbourhood</output></main>
+<script type="module">
+const el = id => document.getElementById(id)
+const field=el("search"),choices=el("choices")
+let active=-1
+function close(){choices.hidden=true;field.setAttribute("aria-expanded","false");field.removeAttribute("aria-activedescendant");active=-1}
+function choose(item){field.value=item.textContent;el("result").textContent=`${field.value} selected`;close();field.focus()}
+field.oninput=()=>{
+ close()
+ choices.replaceChildren()
+ const query=field.value.trim().toLowerCase()
+ if(!query){el("result").textContent="Search by wharf or neighbourhood";return}
+ const matches=["East Wharf","Ferry Gardens","Harbour Mouth","Pier 9","West Market"].filter(n=>n.toLowerCase().includes(query))
+ matches.forEach((name,index)=>{
+ const item=document.createElement("div")
+ item.id=`option${index}`
+ item.setAttribute("role","option")
+ item.textContent=name
+ item.onmousedown=e=>e.preventDefault()
+ item.onclick=()=>choose(item)
+ choices.append(item)
+ })
+ choices.hidden=!matches.length
+ field.setAttribute("aria-expanded",String(!choices.hidden))
+ el("result").textContent=matches.length?`${matches.length} available`:"No stations found"
+}
+field.onkeydown=e=>{
+ if(choices.hidden)return
+ if(e.key==="Escape"||e.key==="Tab"){close();return}
+ if(e.key==="Enter"&&active>=0){choose(choices.children[active]);return}
+ if(!["ArrowUp","ArrowDown"].includes(e.key))return
+ e.preventDefault()
+ const n=choices.children.length
+ active=e.key==="ArrowDown"?(active+1)%n:active<0?n-1:(active+n-1)%n
+ field.setAttribute("aria-activedescendant",choices.children[active].id)
+ Array.from(choices.children).forEach((item,i)=>{item.setAttribute("aria-selected",String(i===active))})
+}
+field.onblur=close
+</script>
+</body>
+</html>

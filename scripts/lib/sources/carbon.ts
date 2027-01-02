@@ -79,6 +79,7 @@ function splitFrontmatter(markdown: string): { data: Record<string, unknown>; bo
 
 function stripMdx(body: string): string {
   const withoutEmbeds = body
+    .replace(/^import\s+\{[^}]*\}\s+from\s+['"][^'"\n]+['"];?/gm, "")
     .replace(/^import\s+.*$/gm, "")
     .replace(/<StorybookDemo[\s\S]*?\/>/g, "")
     .replace(/<A11yStatus[\s\S]*?\/>/g, "")

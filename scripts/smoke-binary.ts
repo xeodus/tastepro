@@ -33,6 +33,11 @@ const info = JSON.parse(
 ) as {
   stats: { catalogEntries: number; contentHash: string };
 };
+const snapshot = JSON.parse(
+  readFileSync(new URL("../content/generated/stats.json", import.meta.url), "utf8"),
+);
+if (info.stats.contentHash !== snapshot.contentHash)
+  throw Error("Installed content hash differs from release snapshot");
 if (info.stats.catalogEntries !== 1007) {
   throw new Error(`Binary content has ${info.stats.catalogEntries} entries, expected 1007`);
 }
@@ -47,10 +52,19 @@ const client = new Client({ name: "binary-smoke", version: "0.1.0" }, { capabili
 await client.connect(transport);
 
 const tools = await client.listTools();
-if (tools.tools.length !== 4) {
-  throw new Error(`Binary exposed ${tools.tools.length} tools, expected 4`);
+if (tools.tools.length !== 5) {
+  throw new Error(`Binary exposed ${tools.tools.length} tools, expected 5`);
 }
 
+const design = await client.callTool({
+  name: "taste_design",
+  arguments: { brief: "Support inbox", platform: "ios" },
+});
+if (
+  design.isError ||
+  (design.structuredContent as { task?: string } | undefined)?.task !== "Support triage"
+)
+  throw new Error("Design recommendation failed");
 const search = await client.callTool({
   name: "taste_search",
   arguments: { query: "fintech palette", limit: 2 },
@@ -75,5 +89,5 @@ if ((auditBody.findings?.length ?? 0) === 0) {
 
 await client.close();
 process.stdout.write(
-  `Binary smoke passed: ${version}, ${info.stats.catalogEntries} entries, tools, search, audit\n`,
+  `Binary smoke passed: ${version}, ${info.stats.catalogEntries} entries, tools, design, search, audit\n`,
 );

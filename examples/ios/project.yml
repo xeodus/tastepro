@@ -1,0 +1,35 @@
+name: NorthDesk
+targets:
+  NorthDesk:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Desk.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: design.tastepro.NorthDesk
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        SWIFT_VERSION: "5.0"
+  NorthDeskTests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [DeskTests.swift]
+    dependencies:
+      - target: NorthDesk
+    settings:
+      base:
+        TEST_TARGET_NAME: NorthDesk
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: design.tastepro.NorthDeskTests
+schemes:
+  NorthDesk:
+    build:
+      targets:
+        NorthDesk: all
+        NorthDeskTests: [test]
+    test:
+      targets:
+        - NorthDeskTests

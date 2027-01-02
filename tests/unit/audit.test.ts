@@ -169,3 +169,31 @@ describe("static audit", () => {
     await expect(first).resolves.toBeTruthy();
   });
 });
+
+it("bounds deferred acquisition with the same queue as rendering", async () => {
+  const service = createAuditService({ guidelines, maxConcurrent: 1, maxQueue: 0 });
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  const load = async () => {
+    calls++;
+    await pending;
+    return { html: CLEAN_HTML };
+  };
+  const first = service.auditDeferred(load);
+  try {
+    await expect(service.auditDeferred(load)).rejects.toThrow(/busy/);
+    expect(calls).toBe(1);
+  } finally {
+    release();
+    await first;
+  }
+  await expect(
+    service.auditDeferred(async () => {
+      throw new Error("offline");
+    }),
+  ).rejects.toThrow("offline");
+  expect((await service.audit({ html: CLEAN_HTML })).summary.errors).toBe(0);
+});

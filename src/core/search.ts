@@ -1,5 +1,5 @@
 import MiniSearch, { type SearchResult } from "minisearch";
-import { clampMaxTokens, DEFAULT_SEARCH_MAX_TOKENS, estimateTokens, fitJson } from "./budget.js";
+import { clampMaxTokens, DEFAULT_SEARCH_MAX_TOKENS, estimateTokens } from "./budget.js";
 import type { ContentLoader } from "./content/loader.js";
 import {
   type CatalogEntry,
@@ -11,6 +11,7 @@ import {
   type SourceId,
 } from "./schema.js";
 import { normalizeWhitespace, searchTerms, stemTerm, summarize, tokenize } from "./text.js";
+import { matchWorkflow } from "./workflows.js";
 
 export interface SearchRequest {
   query?: string;
@@ -190,27 +191,19 @@ function fitSearchResponse(response: SearchResponse, maxTokens: number): SearchR
     };
   }
 
-  const fitted = fitJson(working, maxTokens, {
-    requiredKeys: [
-      "query",
-      "total",
-      "returned",
-      "results",
-      "truncated",
-      "hints",
-      "match",
-      "matchedAllTerms",
-      "familyFallback",
-      "applied",
-    ],
-    arrayKeys: ["results", "familyFallback", "hints"],
-    itemKeys: ["id", "kind", "name", "summary", "domains", "quality", "source"],
-  });
-  return {
-    ...fitted.value,
-    returned: fitted.value.results.length,
-    truncated: true,
-  };
+  if (estimateTokens(working) > maxTokens) working.query = summarize(working.query, 48);
+  if (estimateTokens(working) > maxTokens)
+    working.results = working.results.map((card) => ({
+      ...card,
+      domains: card.domains.slice(0, 1),
+      sourceUrl: undefined,
+      score: undefined,
+    }));
+  if (estimateTokens(working) > maxTokens) working.results = [];
+  working.returned = working.results.length;
+  if (estimateTokens(working) > maxTokens)
+    throw new Error("Insufficient budget for applied filters. Increase maxTokens.");
+  return working;
 }
 
 /**
@@ -466,7 +459,7 @@ export class SearchService {
 
       // Precision first: a catalog result must contain every meaningful query
       // term. Fuzzy matching is still allowed within each term, so typos work.
-      const andResults = index.search(query, {
+      const andResults = index.search(terms.join(" ") || query, {
         filter,
         boostDocument,
         combineWith: "AND",
@@ -510,6 +503,17 @@ export class SearchService {
         }
       }
 
+      const flow = matchWorkflow(query);
+      const relevant = flow ? entries.get(`app-pattern/${flow.pattern}`) : undefined;
+      const taskMatch =
+        relevant &&
+        matchesFilters(relevant) &&
+        !andResults.some(
+          (r) => entries.get(String(r.id))?.name.toLowerCase() === query.toLowerCase(),
+        )
+          ? relevant
+          : undefined;
+      if (taskMatch) merged.set(taskMatch.id, { entry: taskMatch, score: 1 });
       // A kind filter plus an inferred domain can leave no literal matches even
       // though that kind has packs mapped to the domain. This fallback is
       // deliberately narrow: only when the filtered result set has no
@@ -534,6 +538,7 @@ export class SearchService {
         coverageById.set(entry.id, termCoverage(entry, terms));
       }
       const rankGroup = (entry: CatalogEntry): number => {
+        if (entry === taskMatch) return -1;
         const domainId = entry.id.replace(/^domain\//, "");
         if (entry.kind === "domain" && queryDomains.has(domainId)) return 0;
         if (entry.kind === "domain" && fallbackDomains.has(domainId)) return 1;
@@ -563,7 +568,7 @@ export class SearchService {
         if (suggestedDomains.length > 0) {
           hints.push(`Related domains: ${suggestedDomains.join(", ")}.`);
         }
-      } else if (andResults.length === 0 && !usedDomainFallback) {
+      } else if (andResults.length === 0 && !usedDomainFallback && !taskMatch) {
         hints.push(
           "No exact catalog matches; showing inferred domain and family-fallback playbooks.",
         );
@@ -607,9 +612,7 @@ export class SearchService {
       );
     }
     if (queryDomains.size > 0 && query && !usedDomainFallback) {
-      response.hints.push(
-        `Domain intent: ${[...queryDomains].slice(0, 4).join(", ")}. Domain playbooks are ranked first.`,
-      );
+      response.hints.push(`Domain intent: ${[...queryDomains].slice(0, 4).join(", ")}.`);
     }
     if (fallbackDomains.size > 0) {
       response.hints.push(
@@ -629,7 +632,11 @@ export class SearchService {
     response.hints.push(
       "Use taste_get with an id for the full pack. Use taste_guidelines when the task is an implementation audit.",
     );
-    return fitSearchResponse(response, maxTokens);
+    const result = fitSearchResponse(response, maxTokens);
+    result.hints = result.hints.map((h) =>
+      h.replace(/^Showing [0-9]+ of /, `Showing ${result.returned} of `),
+    );
+    return result;
   }
 
   /**

@@ -28,9 +28,13 @@ const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
  */
 export function resolveContentDir(explicit?: string): string {
   const candidates: string[] = [];
-  if (explicit) candidates.push(resolve(explicit));
-  const env = process.env.TASTEPRO_CONTENT_DIR;
-  if (env) candidates.push(resolve(env));
+  const override = explicit || process.env.TASTEPRO_CONTENT_DIR;
+  if (override) {
+    const path = resolve(override);
+    if (!existsSync(join(path, "generated", "catalog.json")))
+      throw new Error(`TastePro content not found at ${path}`);
+    return path;
+  }
   // A Bun standalone executable embeds `--asset ./content` at the bundle root,
   // which is also the entrypoint module directory.
   candidates.push(resolve(MODULE_DIR, "content"));
@@ -210,7 +214,12 @@ export class ContentLoader {
     if (!id) return null;
     const byId = await this.catalogById();
     if (byId.has(id)) return id;
-    const normalized = id.replace(/^\/+|\/+$/g, "");
+    let start = 0;
+    let end = id.length;
+    while (id[start] === "/") start++;
+    while (end > start && id[end - 1] === "/") end--;
+    const normalized = id.slice(start, end);
+    if (!normalized) return null;
     if (byId.has(normalized)) return normalized;
     const matches = [...byId.keys()].filter(
       (candidate) => candidate === normalized || candidate.endsWith(`/${normalized}`),

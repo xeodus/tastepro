@@ -127,6 +127,11 @@ describe("content loader", () => {
       "domain/fintech-payments",
     );
     await expect(loader.resolveId("fintech-payments")).resolves.toBe("domain/fintech-payments");
+    const slashes = "/".repeat(20000);
+    await expect(loader.resolveId(`domain${slashes}x`)).resolves.toBeNull();
+    await expect(loader.resolveId(`${slashes}fintech-payments${slashes}`)).resolves.toBe(
+      "domain/fintech-payments",
+    );
     await expect(loader.resolveId("  /domain/fintech-payments/  ")).resolves.toBe(
       "domain/fintech-payments",
     );

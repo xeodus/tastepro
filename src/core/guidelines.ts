@@ -3,7 +3,6 @@ import {
   clampMaxTokens,
   DEFAULT_GUIDELINES_MAX_TOKENS,
   estimateTokens,
-  fitJson,
   fitText,
 } from "./budget.js";
 import type { ContentLoader } from "./content/loader.js";
@@ -120,35 +119,15 @@ function fitResult(result: GuidelinesResult, maxTokens: number): GuidelinesResul
     };
   }
 
-  const fitted = fitJson(working, maxTokens, {
-    requiredKeys: [
-      "format",
-      "query",
-      "total",
-      "returned",
-      "categories",
-      "rules",
-      "truncated",
-      "hints",
-    ],
-    arrayKeys: ["rules", "categories", "hints"],
-    itemKeys: [
-      "id",
-      "text",
-      "summary",
-      "category",
-      "severity",
-      "instead",
-      "sourcePath",
-      "line",
-      "sourceUrl",
-    ],
-  });
-  return {
-    ...fitted.value,
-    returned: fitted.value.rules.length,
-    truncated: true,
-  };
+  working.hints = [];
+  working.categories = working.categories.slice();
+  while (working.categories.length && estimateTokens(working) > maxTokens) working.categories.pop();
+  if (estimateTokens(working) > maxTokens) working.query = summarize(working.query, 64);
+  if (estimateTokens(working) > maxTokens) {
+    working.rules = [];
+    working.returned = 0;
+  }
+  return working;
 }
 
 /**

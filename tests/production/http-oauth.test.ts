@@ -61,12 +61,12 @@ afterAll(async () => {
   await Promise.all(running.map((server) => server.close()));
 });
 
-async function token(scopes: string): Promise<string> {
+async function token(scopes: string, subject = "user-1"): Promise<string> {
   return await new SignJWT({ scope: scopes })
     .setProtectedHeader({ alg: "RS256", kid: "test-key" })
     .setIssuer(ISSUER)
     .setAudience(`${RESOURCE}/mcp`)
-    .setSubject("user-1")
+    .setSubject(subject)
     .setIssuedAt()
     .setExpirationTime("5m")
     .sign(privateKey);
@@ -195,6 +195,7 @@ describe("OAuth resource server", () => {
     const client = await connect(server.url);
     const tools = await client.listTools();
     expect(tools.tools.map((tool) => tool.name).sort()).toEqual([
+      "taste_design",
       "taste_get",
       "taste_guidelines",
       "taste_search",
@@ -273,4 +274,71 @@ describe("OAuth resource server", () => {
     expect(denied.status).toBe(200);
     expect(JSON.stringify(await denied.json())).toContain(AUDIT_SCOPE);
   });
+});
+
+it("requires reinitialization when a stateful session changes subject or permissions", async () => {
+  const { app, close } = createHttpApp({ context, oauth, audit, logger, sessionMode: "stateful" });
+  const send = (jwt: string, id?: string) =>
+    app.request("/mcp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: `Bearer ${jwt}`,
+        ...(id ? { "Mcp-Session-Id": id } : {}),
+      },
+      body: id ? JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/list" }) : INIT,
+    });
+  try {
+    const initial = await send(await token(AUDIT_SCOPE));
+    const id = initial.headers.get("mcp-session-id")!;
+    expect(id).toBeTruthy();
+    expect((await send(await token("read"), id)).status).toBe(404);
+    expect((await send(await token(AUDIT_SCOPE, "user-2"), id)).status).toBe(404);
+    expect((await send(await token(AUDIT_SCOPE), id)).status).toBe(200);
+  } finally {
+    await close();
+  }
+});
+
+it("passes only the current modern request's permissions to audit", async () => {
+  const { app, close } = createHttpApp({ context, oauth, audit, logger });
+  const revision = "2026-07-28";
+  try {
+    for (const scope of ["read", AUDIT_SCOPE, "read"]) {
+      const res = await app.request("/mcp", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${await token(scope)}`,
+          "Mcp-Protocol-Version": revision,
+          "Mcp-Method": "tools/call",
+          "Mcp-Name": "taste_audit",
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({
+          id: 2,
+          jsonrpc: "2.0",
+          method: "tools/call",
+          params: {
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": revision,
+              "io.modelcontextprotocol/clientCapabilities": {},
+            },
+            name: "taste_audit",
+            arguments: { html: DIRTY },
+          },
+        }),
+      });
+      const body = (await res.json()) as {
+        result: { isError?: boolean; structuredContent?: { findings: unknown[] } };
+      };
+      expect(res.status, JSON.stringify(body)).toBe(200);
+      expect(Boolean(body.result.isError)).toBe(scope !== AUDIT_SCOPE);
+      if (scope === AUDIT_SCOPE)
+        expect(body.result.structuredContent?.findings.length).toBeGreaterThan(0);
+    }
+  } finally {
+    await close();
+  }
 });

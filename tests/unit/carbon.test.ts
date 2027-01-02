@@ -18,7 +18,10 @@ title: Tabs
 description: Use tabs to navigate between views within the same context.
 ---
 
-import { Tabs } from '@carbon/react';
+import {
+  TabIcon,
+  Tabs,
+} from '@carbon/react';
 
 <PageDescription>
 
@@ -82,6 +85,7 @@ describe("Carbon parser", () => {
     expect(pack.summary).toContain("navigate between views");
     expect(pack.blueprint).toContain("reduce cognitive load");
     expect(pack.blueprint).not.toContain("StorybookDemo");
+    expect(pack.blueprint).not.toContain("TabIcon");
     expect(pack.blueprint).not.toContain("tab-usage-1.png");
     expect(pack.blueprint).not.toContain("AnchorLink");
     expect(pack.provenance.license).toBe("Apache-2.0");

@@ -162,7 +162,7 @@ describe("streamable HTTP transport", () => {
 
   it("serves tools, resources, and prompts over a stateful session", async () => {
     const tools = await client.listTools();
-    expect(tools.tools).toHaveLength(4);
+    expect(tools.tools).toHaveLength(5);
     expect(transport.sessionId).toBeTruthy();
 
     const search = await client.callTool({

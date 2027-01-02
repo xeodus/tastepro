@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { CONTENT_KINDS, KIND_FILE_NAMES } from "../../src/core/schema.js";
@@ -34,8 +35,7 @@ async function readSnapshotFile(contentDir: string, path: string, label: string)
  * Markdown, not just the compact catalog. Ingest and validation must both use
  * this function so the committed hash proves snapshot integrity.
  *
- * `generated/sources.json` is excluded because it carries ingest timestamps;
- * source pins are covered by `commits` and by pack provenance.
+ * Include licenses and source metadata except volatile retrieval timestamps.
  */
 export async function computeContentHash(
   contentDir: string,
@@ -79,6 +79,20 @@ export async function computeContentHash(
     update(bodyPath, await readSnapshotFile(contentDir, bodyPath, "reference body"));
   }
 
+  if (existsSync(join(contentDir, "generated", "sources.json"))) {
+    const sources = JSON.parse(
+      await readSnapshotFile(contentDir, "generated/sources.json", "source metadata"),
+    ) as Array<{ id: string; licenseFile: string; retrievedAt?: string }>;
+    for (const { retrievedAt: _, ...source } of sources) {
+      if (
+        !/^[a-z0-9-]+$/.test(source.id) ||
+        source.licenseFile !== `sources/licenses/${source.id}.txt`
+      )
+        throw new Error("Invalid license path");
+      update("source", JSON.stringify(source));
+      update(source.licenseFile, await readSnapshotFile(contentDir, source.licenseFile, "license"));
+    }
+  }
   const pins = [...commits]
     .map(({ id, commit }) => [id, commit] as const)
     .sort(([left], [right]) => left.localeCompare(right));

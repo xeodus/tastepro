@@ -1,4 +1,5 @@
 import { ContentLoader, type ContentLoaderOptions } from "../core/content/loader.js";
+import { DesignService } from "../core/design.js";
 import { GetService } from "../core/get.js";
 import { GuidelinesService } from "../core/guidelines.js";
 import { SearchService } from "../core/search.js";
@@ -8,6 +9,7 @@ export interface TasteProContextOptions extends ContentLoaderOptions {}
 export interface TasteProContext {
   loader: ContentLoader;
   search: SearchService;
+  design: DesignService;
   get: GetService;
   guidelines: GuidelinesService;
   startedAt: string;
@@ -24,6 +26,7 @@ export function createTasteProContext(options: TasteProContextOptions = {}): Tas
   return {
     loader,
     search,
+    design: new DesignService(loader, search),
     get: new GetService(loader, search),
     guidelines: new GuidelinesService(loader),
     startedAt: new Date().toISOString(),

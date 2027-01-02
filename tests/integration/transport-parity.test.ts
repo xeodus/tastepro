@@ -67,6 +67,7 @@ describe("transport parity", () => {
     expect(stdioClient).toBeDefined();
 
     const cases: Array<[string, Record<string, unknown>]> = [
+      ["taste_design", { brief: "Support inbox for agents", platform: "ios" }],
       ["taste_search", { query: "fintech palette", limit: 3 }],
       ["taste_get", { ids: ["domain/fintech-payments"], format: "brief" }],
       ["taste_guidelines", { severity: "error", limit: 5, format: "json" }],

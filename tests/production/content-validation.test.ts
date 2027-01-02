@@ -47,8 +47,8 @@ describe("committed content", () => {
       type: 44,
     });
     expect(stats.quality).toEqual({
-      verified: 684,
-      reference: 313,
+      verified: 709,
+      reference: 288,
       incomplete: 10,
     });
     expect(stats.contentHash).toHaveLength(64);
@@ -71,6 +71,7 @@ describe("committed content", () => {
   it("passes the release validator", async () => {
     const report = await validateContent(contentDir);
     expect(report.errors).toEqual([]);
+    expect(report.contrastWarnings).toEqual((await loader.stats()).warnings);
   });
 
   it("has unique ids and a matching pack for every catalog entry", async () => {
@@ -138,7 +139,7 @@ describe("committed content", () => {
     const domains = (await loader.domains()) as DomainPack[];
     expect(domains).toHaveLength(40);
     expect(domains.filter((domain) => domain.launchTier)).toHaveLength(15);
-    expect(domains.filter((domain) => domain.playbook)).toHaveLength(15);
+    expect(domains.filter((domain) => domain.playbook)).toHaveLength(40);
 
     const directions = new Set((await loader.packs("direction")).map((pack) => pack.id));
     const palettes = new Set((await loader.packs("palette")).map((pack) => pack.id));
@@ -152,6 +153,9 @@ describe("committed content", () => {
       }
       expect(domain.status, domain.id).toBe("available");
       expect(domain.depth, domain.id).toBe("seed");
+      expect(domain.playbook.informationArchitecture, domain.id).not.toEqual(domain.playbook.jobs);
+      expect(domain.playbook.contentChecklist, domain.id).not.toEqual(domain.playbook.trust);
+      expect(domain.playbook.liveThing, domain.id).not.toBe(domain.playbook.conversion);
       expect(domain.playbook.audience.length, domain.id).toBeGreaterThan(2);
       expect(domain.playbook.questions.length, domain.id).toBeGreaterThan(2);
       for (const direction of domain.playbook.recommendedDirections) {

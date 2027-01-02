@@ -143,6 +143,11 @@ TASTEPRO_ALLOWED_HOSTS="tastepro.example.com" \
   node dist/cli.js --http --host 0.0.0.0 --port 3000
 ```
 
+Set `TASTEPRO_OAUTH_ISSUER` to the exact `issuer` value from the IdP's
+discovery document. Some providers, Auth0 among them, publish an issuer with a
+trailing slash and sign that exact value into `iss`; preserve it, because the
+issuer is matched exactly.
+
 With OAuth configured:
 
 - Every `/mcp` request needs `Authorization: Bearer <jwt>`. Tokens are verified

@@ -33,6 +33,7 @@ program
       report = {
         errors: [cause instanceof Error ? (cause.stack ?? cause.message) : String(cause)],
         warnings: [],
+        contrastWarnings: [],
       };
     }
 
@@ -41,6 +42,7 @@ program
       contentDir,
       errors: report.errors,
       warnings: report.warnings,
+      contrastWarnings: report.contrastWarnings,
     };
     if (options.json) {
       process.stdout.write(`${JSON.stringify(output, null, 2)}\n`);
@@ -49,6 +51,9 @@ program
       process.stdout.write(`Errors: ${report.errors.length}\n`);
       for (const message of report.errors) process.stdout.write(`  ERROR ${message}\n`);
       process.stdout.write(`Warnings: ${report.warnings.length}\n`);
+      process.stdout.write(
+        `Contrast warnings in source material: ${report.contrastWarnings.length} (use --json for details)\n`,
+      );
       for (const message of report.warnings) process.stdout.write(`  WARN ${message}\n`);
       process.stdout.write(
         report.errors.length === 0

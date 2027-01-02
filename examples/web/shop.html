@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ridge vessel · Kiln 12</title>
+<link rel="stylesheet" href="surfaces.css">
+<style>
+.plate{aspect-ratio:1/1.12;display:grid;place-items:center;background:linear-gradient(153deg,#a38a76,#e8d5b9 70%,#cdb99d 71%)}
+#pot{width:50%;height:57%;border-radius:14% 14% 28% 28%/7% 7% 13% 13%;background:repeating-linear-gradient(90deg,#ffffff22 0 3%,#0001 4% 6%),linear-gradient(90deg,#ab9b8b,#fff6e3 30%,#eee2cc 68%,#806853);box-shadow:1.8rem 2rem 1.2rem -1rem #60442988}
+#pot::before{content:"";display:block;width:94%;margin:auto;height:9%;border-radius:100%;background:#70584a;box-shadow:inset .2rem .4rem .4rem #0006}
+#pot.ink{filter:brightness(.35) saturate(.4)}
+h1{font-family:Georgia,serif;font-weight:normal}
+</style>
+</head>
+<body>
+<header><strong>Kiln 12</strong><span>Objects / Form 03</span></header>
+<main class="split">
+<div class="plate"><div id="pot" role="img" aria-label="Fluted vessel in chalk white"></div></div>
+<section><p>03 / Small batch</p><h1>Ridge vessel</h1><h2>$48</h2>
+<p class="line">Thrown stoneware with a satin glaze. Each piece measures approximately 16 cm high.</p>
+<label class="line">Finish <select id="finish"><option>Chalk</option><option>Ink</option></select></label>
+<output id="state">Ready to ship</output><button type="button" class="primary" id="add">Add to bag</button><output id="bag"></output>
+</section></main>
+<script type="module">
+const el = id => document.getElementById(id)
+let count=0
+el("finish").onchange=e=>{
+ const ink=e.target.value==="Ink"
+ el("pot").classList.toggle("ink",ink)
+ el("pot").setAttribute("aria-label",`Fluted vessel in ${e.target.value}`)
+ el("state").textContent=ink?"Sold out in Ink":"Ready to ship"
+ el("add").disabled=ink
+}
+el("add").onclick=()=>{count++;el("bag").textContent=`${count} × Chalk · $${count*48}`}
+</script>
+</body>
+</html>

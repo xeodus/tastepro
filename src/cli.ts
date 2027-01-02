@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { Command } from "commander";
 import { type AuditResponse, createAuditService } from "./core/audit.js";
 import type { ContentKind, Quality, SourceId } from "./core/schema.js";
@@ -11,7 +10,7 @@ import { createPlaywrightRenderer } from "./server/audit-browser.js";
 import { createTasteProContext } from "./server/context.js";
 import { type RunningHttpServer, startHttpServer } from "./server/http.js";
 import { createLogger, type LogLevel, parseLogLevel } from "./server/logger.js";
-import type { OAuthConfig } from "./server/oauth.js";
+import { type OAuthConfig, oauthConfigFrom } from "./server/oauth.js";
 import { AUDIT_SCOPE, type AuditToolOptions, createTasteProServer } from "./server/server.js";
 import { VERSION } from "./version.js";
 
@@ -131,7 +130,7 @@ function formatAudit(response: AuditResponse): string {
   }
   lines.push(`Checked: ${response.checked.length} rules`);
   if (response.truncated) {
-    lines.push("Note: findings were truncated by the token budget.");
+    lines.push("Note: report shortened by display or token limits.");
   }
   lines.push("", "Not verified:");
   lines.push(...response.notVerified.map((item) => `  - ${item}`));
@@ -158,15 +157,9 @@ async function runStdio(options: GlobalOptions & { audit?: AuditConfig }): Promi
   const logger = createLogger(options.logLevel);
   const context = createTasteProContext({ contentDir: options.contentDir });
   const audit = await buildAudit(context, options.audit ?? { enabled: true, allowUrlFetch: false });
-  const server: McpServer = createTasteProServer({ context, audit });
-  const transport = new StdioServerTransport();
-  transport.onclose = () => {
-    logger.debug("stdio transport closed");
-  };
-  transport.onerror = (error) => {
-    logger.error("stdio transport error", { error: error.message });
-  };
-  await server.connect(transport);
+  serveStdio(() => createTasteProServer({ context, audit }), {
+    onerror: (error) => logger.error("stdio transport error", { error: error.message }),
+  });
   logger.info("tastepro ready on stdio", {
     version: VERSION,
     contentDir: context.loader.contentDir,
@@ -204,14 +197,13 @@ async function runHttp(
       process.exitCode = 1;
       return;
     }
-    const base = options.publicUrl.replace(/\/$/, "");
-    oauth = {
-      issuer: options.oauthIssuer.replace(/\/$/, ""),
-      audience: options.oauthAudience ?? `${base}/mcp`,
-      resource: base,
-      requiredScope: AUDIT_SCOPE,
+    oauth = oauthConfigFrom({
+      issuer: options.oauthIssuer,
+      publicUrl: options.publicUrl,
+      audience: options.oauthAudience,
       jwksUri: options.oauthJwksUri,
-    };
+      requiredScope: AUDIT_SCOPE,
+    });
   }
 
   let auditTool: AuditToolOptions | undefined;
@@ -482,11 +474,35 @@ program
   });
 
 program
+  .command("design")
+  .description("Generate an offline design recommendation as JSON")
+  .argument("<brief>", "design task")
+  .option("--platform <platform>", "auto, web, ios or android")
+  .option("--mode <mode>", "create, extend, redesign or review")
+  .option("--surface <surface>", "website, application, screen, component or design-system")
+  .option("--context <json>", "sanitized project context")
+  .option("--previous <json>", "prior snapshot and ids")
+  .option("--alternatives")
+  .option("--max-tokens <tokens>", "response budget", Number)
+  .action(async (brief, options, command) => {
+    const context = createTasteProContext({ contentDir: globalOptions(command).contentDir });
+    output(
+      await context.design.recommend({
+        ...options,
+        brief,
+        context: options.context ? JSON.parse(options.context) : undefined,
+        previous: options.previous ? JSON.parse(options.previous) : undefined,
+      }),
+      true,
+    );
+  });
+
+program
   .command("get")
   .description("print one or more packs by id")
   .argument("<ids...>", "content ids")
   .option("--format <format>", "brief | full | markdown | json", "brief")
-  .option("--max-tokens <tokens>", "response budget", "2400")
+  .option("--max-tokens <tokens>", "response budget")
   .option("--include-body", "include the full reference body", false)
   .action(async (ids: string[], options, command) => {
     const global = globalOptions(command);
@@ -494,7 +510,7 @@ program
     const response = await context.get.get({
       ids,
       format: options.format,
-      maxTokens: Number.parseInt(String(options.maxTokens), 10),
+      maxTokens: options.maxTokens === undefined ? undefined : Number(options.maxTokens),
       includeBody: options.includeBody,
     });
     if (options.format === "markdown" && typeof response.packs[0] === "string") {

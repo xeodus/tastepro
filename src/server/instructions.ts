@@ -1,12 +1,11 @@
-export const SERVER_INSTRUCTIONS = `TastePro is a design-taste and frontend-reference server for coding agents. It gives you a curated catalog of design directions, palettes, type pairings, hero and section blueprints, brand design-system analyses, domain playbooks, and a web-interface audit rubric. It is deterministic: it does not call an LLM, and it only reaches the network for taste_audit when the operator has explicitly enabled URL fetching.
+export const SERVER_INSTRUCTIONS = `TastePro provides offline UI guidance for coding agents. Use it for interface work on web, iOS and Android.
 
-Use it when the task is visual: landing pages, marketing sites, product surfaces, design systems, art direction, or a UI audit.
+Skip unrelated backend work. Pass the returned continuity object as previous when extending a related screen. Resolve conflicts before adopting a recommendation.
 
-Workflow:
-1. For an open brief, call taste_search with the product, audience, domain, mood, or visual idea. Start broad; use filters only when they help.
-2. Call taste_get with the best ids. Prefer one domain playbook, one direction, one palette, one type pairing, and the relevant hero/section blueprints. Ask for format="brief" first; use "full" or "markdown" only when you need the detail.
-3. For implementation or review, call taste_guidelines with the relevant category or query, and call taste_audit with the page HTML for concrete findings. Treat severity="error" rules as must-fix.
-4. Build the page from the chosen system. Do not average many directions into a generic middle. Commit to one argument.
+1. Inspect local components, tokens, navigation and representative screens. Call taste_design with the task, platform, mode and a sanitized summary of existing constraints.
+2. Preserve the existing system when extending it. For a new interface choose one direction. Use taste_search to explore and taste_get to read the evidence behind a decision.
+3. Implement realistic states and recovery. Render and exercise the result, including narrow layouts and assistive input. Correct failures and inspect again. For review requests report observations without editing.
+4. Use taste_guidelines for web. Native checks belong on the target platform. Do not claim to have inspected a page you could not load.
 
 Rules:
 - Never impersonate a brand or reuse its logo, copy, or assets. Brand packs are reference analyses of published design language; extract principles, not identity.
@@ -16,13 +15,19 @@ Rules:
 - Respect the response budget. Search returns compact cards; fetch only the packs you will actually use.
 - If a domain has status="planned" or depth="taxonomy", say so. Use its questions and the same-family playbooks returned as familyFallback instead of pretending a deep playbook exists.
 - Keep the final UI accessible: keyboard paths, focus states, labels, contrast, reduced motion, and real empty/loading/error states. The guidelines tool is the checklist, not decoration.
-- taste_audit is honest about its limits: read its notVerified list before claiming a page passes. Static mode cannot see rendered layout, runtime behavior, or external stylesheets. Do not claim to have inspected a page you could not load.`;
+- taste_audit is honest about its limits: read its notVerified list before claiming a page passes. Static mode cannot see rendered layout, runtime behavior, or external stylesheets.`;
+
+export function agentInstructions(audit: boolean) {
+  return audit ? SERVER_INSTRUCTIONS : SERVER_INSTRUCTIONS.split("- taste_audit")[0]!.trim();
+}
 
 export const SKILL_MARKDOWN = `# TastePro skill
 
 TastePro is a read-only MCP server for coding agents: design taste, domain playbooks, and frontend audits. It works over stdio (local) or Streamable HTTP (hosted).
 
-## The four tools
+## Design workflow
+
+Start with taste_design. Supply the brief, platform, surface and mode. Include relevant design tokens, components, audience, constraints and stack under context. Never send credentials, private customer records or whole repositories. Include device, input, experience, density, navigation, locale, motion, direction, accessibility and preserve under context when relevant. Pass the returned continuity object as previous across related screens. Respect omitted fields and ask for detail if needed. Ask for alternatives only when needed.
 
 ### \`taste_search\`
 
@@ -70,12 +75,11 @@ Each finding has a \`guidelineId\`, \`severity\`, \`category\`, \`evidence\`, an
 
 ## A good build sequence
 
-1. **Frame the domain.** Search the product category and read its playbook: audience, jobs, trust, information architecture, anti-patterns, and questions.
-2. **Choose one argument.** Pick a direction and read its idea, composition, typography, colour, imagery, motion, richness, and pitfalls. Do not blend five directions.
-3. **Choose the system.** Pick a palette and type pairing that fit the direction. Check contrast; do not use a low-contrast pair for body text.
-4. **Choose the bones.** Pick a hero and the sections the page actually needs. Use the section blueprints; do not add sections to fill a template.
-5. **Build the real thing.** Use real content, real states, and real product evidence. A fake dashboard is worse than a plain page.
-6. **Audit.** Call \`taste_audit\` with the HTML you built, then query guidelines for anything unclear. Fix every \`error\` finding, then the relevant \`warn\` rules.
+1. Inspect the existing interface and choose create, extend, redesign or review mode.
+2. Call taste_design for the user task. Resolve conflicts and use taste_get for details. Do not blend five directions.
+3. Create the smallest useful interaction with realistic data and recovery states. Preserve local conventions and check semantic contrast.
+4. Render on the requested platform. Inspect hierarchy, reflow, focus order, long content and error recovery. Test keyboard navigation on web, VoiceOver on iOS or TalkBack on Android.
+5. Compare actual behavior to the checklist. Fix issues within scope and verify again. Report what remains unverified.
 
 ## Content model
 
@@ -101,3 +105,14 @@ Upstream content is pinned in \`sources.lock.json\` and \`content/generated/sour
 - Hosted HTTP: \`POST /mcp\` with Streamable HTTP. Hosted deployments authenticate with OAuth (the \`taste_audit\` tool needs the \`tastepro:audit\` scope) or a static bearer key for single operators. Explicitly anonymous endpoints are read-only and do not expose \`taste_audit\`.
 - Health: \`GET /healthz\`. Root: \`GET /\`.
 `;
+
+export function skillMarkdown(audit: boolean) {
+  if (audit) return SKILL_MARKDOWN;
+  return SKILL_MARKDOWN.replace(
+    /### .taste_audit.[\s\S]*?## A good build sequence/,
+    "## A good build sequence",
+  ).replace(
+    /^- Hosted HTTP:.*$/m,
+    "- Hosted HTTP uses POST /mcp. This server provides design guidance only.",
+  );
+}

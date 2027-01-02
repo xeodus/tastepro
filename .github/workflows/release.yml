@@ -8,55 +8,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: tastepro-publication
   cancel-in-progress: false
 
 jobs:
   verify:
-    name: Verify release
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-
-      - name: Install
-        run: bun ci
-
-      - name: Tag matches package version
-        run: test "v$(jq -r .version package.json)" = "${GITHUB_REF_NAME}"
-
-      - name: Audit
-        run: bun audit
-
-      - name: Typecheck
-        run: bun run typecheck
-
-      - name: Lint
-        run: bun run lint
-
-      - name: Validate content
-        run: bun run validate
-
-      - name: Test
-        run: bun run test
-
-      - name: Build
-        run: bun run build
-
-      - name: HTTP smoke
-        run: bun run smoke:http
-
-      - name: OAuth smoke (local JWKS)
-        run: bun run smoke:oauth:local
-
-      - name: Package contents
-        run: npm pack --dry-run
+    uses: ./.github/workflows/ci.yml
 
   oauth:
     name: Keycloak E2E
@@ -65,10 +22,12 @@ jobs:
     needs: verify
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
@@ -85,220 +44,227 @@ jobs:
         if: always()
         run: docker compose -f deploy/keycloak.compose.yml down -v
 
-  binaries:
-    name: Publish binaries
+  approval:
+    name: Authorize the exact revision on main
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     needs: [verify, oauth]
-    permissions:
-      contents: write
-      id-token: write
+    timeout-minutes: 5
+    environment: tastepro-publication
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          bun-version: 1.4.4
-
-      - name: Install
-        run: bun ci
-
-      - name: Build all targets
-        run: bun run build:binaries:all
-
-      - name: Smoke the Linux binary
-        run: TASTEPRO_BINARY=dist-bin/tastepro-linux-x64 bun run smoke:binary
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@v3
-
-      - name: Checksums and signature
-        run: |
-          cd dist-bin
-          sha256sum tastepro-* > SHA256SUMS
-          cosign sign-blob --yes --bundle SHA256SUMS.bundle SHA256SUMS
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: TastePro ${{ github.ref_name }}
-          generate_release_notes: true
-          files: dist-bin/*
-
-  image:
-    name: Publish image
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: [verify, oauth]
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Compute image name
-        run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE_NAME }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      - name: Build and push
-        id: push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          provenance: true
-          sbom: true
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@v3
-
-      - name: Sign image
-        run: cosign sign --yes "${{ env.IMAGE_NAME }}@${{ steps.push.outputs.digest }}"
-
-  audit-image:
-    name: Publish audit image
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    needs: [verify, oauth]
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Compute image name
-        run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE_NAME }}
-          tags: |
-            type=semver,pattern={{version}}-audit
-            type=sha,suffix=-audit
-
-      - name: Build and push
-        id: push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile.audit
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          provenance: true
-          sbom: true
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@v3
-
-      - name: Sign image
-        run: cosign sign --yes "${{ env.IMAGE_NAME }}@${{ steps.push.outputs.digest }}"
-
-  npm:
-    name: Publish npm package
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: [verify, oauth]
-    if: vars.NPM_PUBLISH == 'true'
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Install
-        run: bun ci
-
-      - name: Build
-        run: bun run build
-
-      # Trusted publishing: configure this repository as a trusted publisher
-      # for `tastepro` on npmjs.com and allow the `npm publish` action, then set
-      # the repository variable NPM_PUBLISH=true. No long-lived token is stored.
-      #
-      # First publish only: if npm requires the package to exist before a
-      # trusted publisher can be configured, set the NPM_TOKEN secret instead.
-      # The token is used once and can be revoked afterwards.
-      - name: Publish with provenance
+          persist-credentials: false
+      - name: Check tag, branch, opt-in and approval
+        env:
+          APPROVED_SHA: ${{ vars.TASTEPRO_APPROVED_SHA }}
+          QUALIFIED_SHA: ${{ vars.TASTEPRO_QUALIFIED_SHA }}
+          NPM_ENABLED: ${{ vars.NPM_PUBLISH }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ -n "${NPM_TOKEN:-}" ]; then
-            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" >> "$HOME/.npmrc"
+          test "$GITHUB_REPOSITORY" = xeodus/tastepro
+          test "$GITHUB_REF_TYPE" = tag
+          test "$NPM_ENABLED" = true
+          bash scripts/release/check.sh "$GITHUB_REF_NAME"
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_REF_NAME" != *-* ]]; then
+            test "$QUALIFIED_SHA" = "$GITHUB_SHA"
           fi
-          npm publish --provenance --access public --ignore-scripts
+
+  image:
+    name: Build and exercise images on ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    needs: approval
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - run: bash scripts/release/images.sh build "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ matrix.arch }}
+          path: digests/
+          if-no-files-found: error
+
+  sign:
+    name: Sign and verify the release manifest
+    needs: [approval, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digests-*
+          merge-multiple: true
+          path: digests
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-binaries
+          path: verified
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-npm
+          path: verified
+      - name: Sign image indexes and bind every artifact to one revision
+        run: |
+          set -euo pipefail
+          bash scripts/release/images.sh sign
+          mv images.txt verified/
+          cd verified
+          sha256sum -c binaries.sha256
+          sha256sum -c npm.sha256
+          for target in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do test -s "tastepro-$target"; done
+          printf '%s\n' "$GITHUB_SHA" > revision.txt
+          sha256sum tastepro-* images.txt revision.txt > SHA256SUMS
+          cosign sign-blob --yes --bundle SHA256SUMS.bundle SHA256SUMS
+          cosign verify-blob --bundle SHA256SUMS.bundle --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-release
+          path: verified/
+          if-no-files-found: error
+          retention-days: 7
+
+  npm:
+    name: Publish the tested npm archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [approval, sign]
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release
+          path: verified
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - run: bash scripts/release/verify.sh
+      - run: bash scripts/release/npm.sh
+
+  promote:
+    name: Promote verified image digests
+    needs: [approval, npm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release
+          path: verified
+      - run: bash scripts/release/verify.sh
+      - run: cp verified/images.txt . && bash scripts/release/images.sh promote
+
+  binaries:
+    name: Publish verified release assets
+    needs: [approval, promote]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-release
+          path: verified
+      - run: bash scripts/release/verify.sh
+      - name: Upload all assets before publishing
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd verified
+          tag="$GITHUB_REF_NAME"
+          opts=()
+          if [[ "$tag" == *-* ]]; then opts+=(--prerelease --latest=false); fi
+          if ! gh release view "$tag" --json isDraft > release.json; then
+            gh release create "$tag" --verify-tag --draft --title "TastePro $tag" --notes-file ../release-notes.md "${opts[@]}"
+            gh release view "$tag" --json isDraft >release.json
+          fi
+          if jq -e .isDraft release.json; then
+            gh release upload "$tag" tastepro-* images.txt revision.txt SHA256SUMS SHA256SUMS.bundle --clobber
+            gh release edit "$tag" --draft=false
+          fi
+          gh release download "$tag" --dir "$RUNNER_TEMP/public"
+          (cd "$RUNNER_TEMP/public" && sha256sum -c SHA256SUMS)
+          cmp SHA256SUMS "$RUNNER_TEMP/public/SHA256SUMS"
+          cmp SHA256SUMS.bundle "$RUNNER_TEMP/public/SHA256SUMS.bundle"
 
   registry:
     name: Publish to the MCP Registry
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [npm, image]
-    if: vars.MCP_REGISTRY_PUBLISH == 'true'
+    needs: [approval, binaries]
+    if: vars.MCP_REGISTRY_PUBLISH == 'true' && !contains(github.ref_name, '-')
     permissions:
       contents: read
       id-token: write
     env:
-      MCP_PUBLISHER_VERSION: v1.8.16
+      MCP_PUBLISHER_VERSION: v1.8.69
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Download and verify mcp-publisher
         run: |

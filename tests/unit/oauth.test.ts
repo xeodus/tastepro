@@ -5,6 +5,7 @@ import {
   discoverJwksUri,
   hasScope,
   oauthChallenge,
+  oauthConfigFrom,
   protectedResourceMetadata,
 } from "../../src/server/oauth.js";
 
@@ -135,5 +136,46 @@ describe("OAuth resource server", () => {
           }),
       ),
     ).rejects.toThrow(/jwks_uri/i);
+  });
+});
+
+describe("OAuth configuration", () => {
+  it("preserves the issuer exactly, including a trailing slash", () => {
+    const config = oauthConfigFrom({
+      issuer: "https://tenant.us.auth0.com/",
+      publicUrl: "https://tastepro.example.com/",
+      requiredScope: SCOPE,
+    });
+
+    expect(config.issuer).toBe("https://tenant.us.auth0.com/");
+    expect(config.resource).toBe("https://tastepro.example.com");
+    expect(config.audience).toBe("https://tastepro.example.com/mcp");
+    expect(config.requiredScope).toBe(SCOPE);
+  });
+
+  it("honors an explicit audience and JWKS URI", () => {
+    const config = oauthConfigFrom({
+      issuer: ISSUER,
+      publicUrl: RESOURCE,
+      audience: "https://api.example.com",
+      jwksUri: "https://idp.example.com/keys",
+      requiredScope: SCOPE,
+    });
+
+    expect(config.audience).toBe("https://api.example.com");
+    expect(config.jwksUri).toBe("https://idp.example.com/keys");
+  });
+
+  it("verifies a token from an issuer that has a trailing slash", async () => {
+    const issuer = "https://tenant.us.auth0.com/";
+    const trailingSlashVerifier = createOAuthVerifier({
+      ...oauthConfigFrom({ issuer, publicUrl: RESOURCE, requiredScope: SCOPE }),
+      jwks,
+    });
+
+    const principal = await trailingSlashVerifier.verify(await sign({}, { issuer }));
+
+    expect(principal.issuer).toBe(issuer);
+    expect(principal.scopes).toEqual([SCOPE, "openid"]);
   });
 });
