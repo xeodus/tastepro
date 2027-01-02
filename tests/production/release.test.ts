@@ -43,7 +43,7 @@ fi`,
     );
     await stub("sha256sum", 'exec shasum -a 256 "$@"');
     const run = (mode = "ok", integrity = sri) =>
-      execFileSync("bash", [resolve("scripts/release/npm.sh")], {
+      execFileSync("bash", [resolve("scripts/release/npm.sh"), "--publish"], {
         cwd: dir,
         stdio: "pipe",
         env: {
@@ -60,6 +60,7 @@ fi`,
     expect(() => run("ok", "mismatch")).toThrow();
     const calls = (await readFile(join(dir, "calls"), "utf8")).trim().split("\n");
     expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain(`publish ./verified/${file} `);
     expect(calls[0]).toContain(`--tag ${VERSION.includes("-") ? "next" : "latest"}`);
     await writeFile(join(dir, "verified", file), "changed");
     expect(() => run()).toThrow();

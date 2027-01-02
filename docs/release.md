@@ -36,7 +36,9 @@ workflow edits and publisher administration to trusted maintainers.
 
 ## Artifact flow
 
-CI builds the tarball once, installs it in a fresh consumer and checks the
+CI builds the tarball once and checks its version and integrity using the
+real npm publish command in offline dry-run mode. It then installs the
+archive in a fresh consumer and checks the
 public imports, CLI, static audit, MCP stdio and snapshot hash. CI builds all
 four binaries once and runs the downloaded targets on Linux and macOS across
 ARM64 and x64. Keep artifact checksums with the tested bytes. CI also checks
@@ -63,7 +65,7 @@ Use a clean directory and the intended version. The commands below use
 the beta. Verify the signature before relying on the checksums.
 
 ```bash
-version=2.0.0-beta.1
+version=2.0.0-beta.2
 tag="v$version"
 repo=xeodus/tastepro
 identity="https://github.com/$repo/.github/workflows/release.yml@refs/tags/$tag"

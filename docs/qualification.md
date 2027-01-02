@@ -1,6 +1,6 @@
 # Qualifying TastePro 2.x
 
-**2.0.0-beta.1 is a web-first public beta.** SwiftUI and Compose guidance
+**2.0.0-beta.2 is a web-first public beta.** SwiftUI and Compose guidance
 remains experimental until platform testing is complete. The initial
 user-reported web comparison was positive. No effect size or independent
 study is claimed. Keep the optional skill separate in comparisons. Client agents do the reasoning and
