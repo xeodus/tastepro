@@ -36,8 +36,11 @@ export function interpretMode(
 }
 export function interpretContext(brief: string, c: DesignRequest["context"], conflicts: string[]) {
   const constraints = [brief, ...(c?.constraints ?? []), c?.layout ?? ""].join(" ");
+  const responsive =
+    /\b(mobile|phones?)\b/i.test(constraints) && /\b(desktop|wide screens?)\b/i.test(constraints);
   const phone =
-    /\b(phone only|phone-only|mobile only|mobile-only|narrow viewport|on mobile|no side.by.side|one column|single (pane|column))\b/i.test(
+    (!responsive && /\bon mobile\b/i.test(constraints)) ||
+    /\b(phone only|phone-only|mobile only|mobile-only|narrow viewport|no side.by.side|one column|single (pane|column))\b/i.test(
       constraints,
     );
   const wide =
@@ -79,5 +82,5 @@ export function interpretContext(brief: string, c: DesignRequest["context"], con
   ]
     .filter(Boolean)
     .join(" ");
-  return { compact, wide, reduced, novice, expert, density, adjustments };
+  return { compact, responsive, wide, reduced, novice, expert, density, adjustments };
 }

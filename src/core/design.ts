@@ -6,7 +6,7 @@ import type { ContentLoader } from "./content/loader.js";
 import { computeContrast } from "./contrast.js";
 import { interpretContext, interpretMode } from "./intent.js";
 import type { SearchService } from "./search.js";
-import { summarize, tokenize } from "./text.js";
+import { stemTerm, summarize, tokenize } from "./text.js";
 import { components, matchWorkflow, websites } from "./workflows.js";
 
 const notes = z.array(z.string().trim().min(1).max(180)).max(12);
@@ -199,7 +199,16 @@ export class DesignService {
     if (explicit && inferred && explicit !== inferred)
       conflicts.push("Explicit platform overrides conflicting platform cues.");
     const candidate = matchWorkflow(brief);
-    const site = best(websites, words);
+    const siteTerms = new Set([...words, ...Array.from(words, stemTerm)]);
+    // A venue or business label alone says little about the visitor's task.
+    const eventSite =
+      ["exhibition", "festival", "programme", "workshop"].some((t) => siteTerms.has(t)) &&
+      ["session", "book", "booking", "reserve", "availability", "ticket", "schedule"].some((t) =>
+        siteTerms.has(t),
+      );
+    const site = eventSite
+      ? websites.find(([name]) => name === "exhibition")
+      : best(websites, siteTerms);
     const component = best(components, words);
     const hasWebsite =
       platform === "web" &&
@@ -378,6 +387,9 @@ export class DesignService {
           : flow
             ? `${primary} On compact widths: ${phoneLayout}`
             : primary,
+      intent.responsive && page
+        ? "Use a single reading order on phones. On desktop, keep the next action beside the relevant details."
+        : "",
       intent.novice
         ? "Explain the first decision inline. Defer advanced options until requested."
         : intent.expert

@@ -332,3 +332,27 @@ it.each([
 ])("keeps review requests separate from actions inside a product for %s", async (brief, mode) => {
   expect((await ctx.design.recommend({ brief })).mode).toBe(mode);
 });
+
+it("prioritizes event discovery and recovery over the studio label at both widths", async () => {
+  const brief =
+    "Build a public-facing website for an independent printmaking studio. Visitors should discover upcoming exhibitions, explore workshops, check availability and reserve a session. Handle unavailable dates gracefully. Make the experience work well on mobile and desktop.";
+  for (const prompt of [
+    brief,
+    brief.replace("mobile and desktop", "desktop and mobile"),
+    brief.replace("studio", "workshop"),
+    "A creative agency website for exhibitions and workshop bookings with sold-out sessions.",
+  ]) {
+    const r = await ctx.design.recommend({ brief: prompt, platform: "web" });
+    expect(r.task).toBe("exhibition");
+    expect(r.states.join(" ")).toMatch(/next available/i);
+    expect(r.layout).not.toMatch(/^Single column/);
+  }
+  const phone = await ctx.design.recommend({
+    brief: brief.replace("mobile and desktop", "mobile only"),
+  });
+  expect(phone.layout).toMatch(/^Single column/);
+  const portfolio = await ctx.design.recommend({
+    brief: "A photography studio portfolio website with a gallery of commissions",
+  });
+  expect(portfolio.task).toBe("portfolio");
+});

@@ -33,6 +33,11 @@ const info = JSON.parse(
 ) as {
   stats: { catalogEntries: number; contentHash: string };
 };
+const snapshot = JSON.parse(
+  readFileSync(new URL("../content/generated/stats.json", import.meta.url), "utf8"),
+);
+if (info.stats.contentHash !== snapshot.contentHash)
+  throw Error("Installed content hash differs from release snapshot");
 if (info.stats.catalogEntries !== 1007) {
   throw new Error(`Binary content has ${info.stats.catalogEntries} entries, expected 1007`);
 }

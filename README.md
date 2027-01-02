@@ -5,18 +5,23 @@ the existing project, requests one design direction, builds the interface and
 checks the rendered result. TastePro supplies decisions, source material and
 checks from a local snapshot. It runs without a database or a model.
 
-## Local 2.0.0-alpha.2 candidate
+## Try 2.0.0-beta.1
 
-This checkout adds `taste_design` for web, SwiftUI and Jetpack Compose. The
-examples below using unversioned `npx` follow the public stable channel. To
-exercise this checkout, build it and point the MCP client at the local CLI.
+The beta adds `taste_design` for web applications, websites and components.
+Native iOS and Android guidance is experimental. Install with Node.js 22 or
+newer. The `next` channel tracks prereleases. Examples without a version
+use the stable npm channel.
 
 ```sh
-bun ci
-bun run build
-node dist/cli.js design "Extend the support inbox and preserve drafts" --platform ios --context '{"components":["TicketRow"],"tokens":{"accent":"brandPrimary"}}'
-node dist/cli.js --stdio
+npx -y tastepro@2.0.0-beta.1 info
+npx -y tastepro@2.0.0-beta.1 design "A studio website with exhibitions and workshop bookings" --platform web
+codex mcp add tastepro -- npx -y tastepro@2.0.0-beta.1 --stdio
+claude mcp add --transport stdio tastepro -- npx -y tastepro@2.0.0-beta.1 --stdio
 ```
+
+Choose your client and check for `taste_design` after reconnecting. If
+TastePro is already configured, update its command in place. For a local
+source build use `bun ci`, `bun run build` and `node dist/cli.js --stdio`.
 
 For MCP configuration use `node` as the command and the absolute path to
 `dist/cli.js` followed by `--stdio` as arguments. For a self-hosted instance
@@ -37,7 +42,7 @@ payment. TastePro starts with that distinction. Its guidance names what to
 place together, what to preserve when space runs out, which states can fail
 and how to exercise them. The client decides how to apply it in context.
 
-## Quick start
+## Stable quick start
 
 Requirements: Node.js 22 or newer. No account, no API key, and no network access
 at runtime.

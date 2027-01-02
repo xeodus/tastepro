@@ -4,9 +4,20 @@ TastePro is a local stdio server. It needs no account, no API key, and no
 network access at runtime. Node.js 22 or newer is required for the npm package;
 the standalone binary needs no runtime at all.
 
-These commands use the stable npm channel. For the 2.x candidate use the
-[local build](../README.md#local-200-alpha2-candidate) and check for
-`taste_design` in tool discovery.
+The unversioned examples use the stable channel. To try the beta, replace
+`tastepro` after `npx -y` with `tastepro@2.0.0-beta.1` and check for
+`taste_design`. The [beta artifacts](https://github.com/xeodus/tastepro/releases/tag/v2.0.0-beta.1)
+are versioned separately. Native guidance is experimental.
+
+For Docker stdio use `docker run --rm -i --network none ghcr.io/xeodus/tastepro:2.0.0-beta.1-stdio`.
+For HTTP, restrict the port to loopback and configure allowed hosts and authentication.
+
+```sh
+docker run --rm -p 127.0.0.1:3000:3000 -e TASTEPRO_API_KEY \
+  -e TASTEPRO_ALLOWED_HOSTS=127.0.0.1,localhost ghcr.io/xeodus/tastepro:2.0.0-beta.1
+```
+
+Export a strong `TASTEPRO_API_KEY` first. See [deployment](deployment.md) for OAuth.
 
 ## One line per client
 

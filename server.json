@@ -7,19 +7,19 @@
     "url": "https://github.com/xeodus/tastepro",
     "source": "github"
   },
-  "version": "2.0.0-alpha.2",
+  "version": "2.0.0-beta.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "tastepro",
-      "version": "2.0.0-alpha.2",
+      "version": "2.0.0-beta.1",
       "transport": {
         "type": "stdio"
       }
     },
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/xeodus/tastepro:2.0.0-alpha.2-stdio",
+      "identifier": "ghcr.io/xeodus/tastepro:2.0.0-beta.1-stdio",
       "transport": {
         "type": "stdio"
       }

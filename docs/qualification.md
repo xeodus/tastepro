@@ -1,8 +1,9 @@
 # Qualifying TastePro 2.x
 
-**2.0.0-alpha.2 is for local evaluation.** Stable requires evidence that agents
-using the MCP alone produce better work on web, iOS and Android. Keep the
-optional skill out of that comparison. Client agents do the reasoning and
+**2.0.0-beta.1 is a web-first public beta.** SwiftUI and Compose guidance
+remains experimental until platform testing is complete. The initial
+user-reported web comparison was positive. No effect size or independent
+study is claimed. Keep the optional skill separate in comparisons. Client agents do the reasoning and
 visual inspection. URL audits remain opt-in. Managed hosting is a separate
 qualification effort after local npm, standalone binaries and self-hosted HTTP.
 
@@ -127,14 +128,11 @@ the trial procedures pass. Neither round counts as held-out confirmation.
 
 ## Promotion and rollback
 
-Before beta, close build and interaction gaps, exercise the packages in
-real clients and review the blinded pilot. Use the pilot to estimate
-variance. Before stable, freeze fresh independent tasks, candidate, minimum
-useful improvement, regression limits, sample size and analysis. Require
-improvement against both controls on each claimed platform. Account for
-dependence by clustering on task. Resolve material regressions and complete
-editorial, accessibility and release checks. An optional skill study cannot
-substitute for the MCP result.
+The beta can collect real-world feedback without a formal review panel.
+Before stable, complete native interaction tests, review accessibility and
+reported regressions and verify the release artifacts again. Use fresh
+tasks and independent reviews to substantiate any comparative quality claims.
+Keep user reports separate from controlled studies.
 
 Follow [release](release.md) only with explicit publication authorization.
 Verify signatures, registry transport, installation and discovery externally.

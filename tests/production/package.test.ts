@@ -91,16 +91,16 @@ describe("official registry contract", () => {
 });
 it("builds and signs a distinct stdio image in the image job and keeps prereleases off latest", () => {
   const release = readFileSync(new URL(".github/workflows/release.yml", root), "utf8");
-  const image = release.slice(release.indexOf("\n  image:"), release.indexOf("\n  audit-image:"));
-  expect(image).toContain("target: stdio");
-  expect(image).toContain("steps.stdio.outputs.digest");
+  const images = readFileSync(new URL("scripts/release/images.sh", root), "utf8");
+  const npm = readFileSync(new URL("scripts/release/npm.sh", root), "utf8");
+  expect(release).toContain("scripts/release/images.sh build");
+  expect(images).toContain("for variant in http stdio audit");
+  expect(images).toContain('opts=(--target "$variant")');
+  expect(images).toContain('cosign sign --yes "$ref"');
+  expect(images).toContain("cosign verify ");
+  expect(images).toContain('if [[ "$version" != *-* && "$tag" == "$repo:$version" ]]');
   expect(dockerfile).toMatch(/AS stdio\s+CMD \["bun", "dist\/cli.js", "--stdio"\]/);
-  expect(release).toContain('--tag "$channel"');
-  const auditImage = release.slice(
-    release.indexOf("\n  audit-image:"),
-    release.indexOf("\n  npm:"),
-  );
-  expect(auditImage).toContain("flavor: latest=false");
+  expect(npm).toContain('--tag "$channel"');
   expect(pkg.files).toContain("skills");
 });
 
@@ -109,11 +109,31 @@ it("requires SHA-specific approval for every publisher and promotes only the tes
   const ci = readFileSync(new URL(".github/workflows/ci.yml", root), "utf8");
   expect(release).toContain('test "$APPROVED_SHA" = "$GITHUB_SHA"');
   expect(release).toContain('test "$QUALIFIED_SHA" = "$GITHUB_SHA"');
-  for (const job of ["binaries", "image", "audit-image", "npm", "registry"]) {
+  for (const job of ["binaries", "image", "sign", "npm", "promote", "registry"]) {
     const block = release.split(`\n  ${job}:\n`)[1]?.split(/\n {2}[\w-]+:\n/)[0];
     expect(block).toMatch(/needs: .*\bapproval\b/);
   }
   expect(ci).toContain("name: verified-npm");
   expect(release).toContain("name: verified-npm");
-  expect(release).toContain('npm publish "$tarball"');
+  expect(readFileSync(new URL("scripts/release/npm.sh", root), "utf8")).toContain(
+    'npm publish "$tarball"',
+  );
+});
+
+it("pins external actions, verifies the consumer and prevents concurrent publisher races", () => {
+  const release = readFileSync(new URL(".github/workflows/release.yml", root), "utf8");
+  const ci = readFileSync(new URL(".github/workflows/ci.yml", root), "utf8");
+  for (const file of [release, ci]) {
+    for (const [, ref] of file.matchAll(/\buses: (?!\.\/)(\S+)/g))
+      expect(ref).toMatch(/@[0-9a-f]{40}$/);
+  }
+  expect(release).toContain("group: tastepro-publication");
+  expect(release).toContain("cosign verify-blob");
+  expect(readFileSync(new URL("scripts/release/images.sh", root), "utf8")).toContain(
+    "cosign verify ",
+  );
+  expect(release).toContain("scripts/release/npm.sh");
+  expect(ci).toContain('TASTEPRO_BINARY="$work/node_modules/.bin/tastepro"');
+  expect(ci).toContain("verified-binaries");
+  expect(release).not.toContain("bun run build:binaries");
 });
