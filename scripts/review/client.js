@@ -35,23 +35,25 @@ el("nav").hidden = pairs.length === 1;
 
 function preview(target, side) {
   target.classList.toggle("mobile", view === "Mobile");
-  const item = document.createElement(demo ? "iframe" : "img");
   const label = `Option ${side ? "B" : "A"} · ${view}`;
   if (demo) {
-    item.title = label;
-    item.setAttribute("sandbox", "allow-scripts");
-    item.srcdoc = example
+    const frame = document.createElement("iframe");
+    frame.title = label;
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.srcdoc = example
       .replaceAll("SIDE", side ? "B" : "A")
       .replace("THEME", view === "Dark" ? "dark" : "light");
+    target.replaceChildren(frame);
   } else {
-    item.alt = label;
-    item.src = pairs[index][side ? "right" : "left"][view];
-    item.onerror = () => {
+    const image = new Image();
+    image.alt = label;
+    image.onerror = () => {
       broken = true;
       update();
     };
+    image.src = pairs[index][side ? "right" : "left"][view];
+    target.replaceChildren(image);
   }
-  target.replaceChildren(item);
   target.scrollTop = 0;
 }
 function showView(name) {

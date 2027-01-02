@@ -49,6 +49,9 @@ it("withholds adjudication, strips assignments and accepts only complete matched
     votes: pairs.map(({ id }) => ({ id, choice: "tie", reason: "Equal" })),
   }));
   expect(ballots.flatMap((b) => b.votes)).toHaveLength(8);
+  const invalid = structuredClone(panels[0]!);
+  invalid.pairs[0]!.left.Desktop = "https://example.invalid/image.png";
+  expect(() => renderReview(invalid)).toThrow(/embedded PNG/);
   const html = renderReview(panels[0]!);
   for (const run of p.runs) expect(html).not.toContain(run.id);
   expect(html).not.toContain("data:text/html");

@@ -143,7 +143,13 @@ function render<T extends { demo: boolean }>(data: T) {
     .replace('"__REVIEW_DATA__"', () => json);
 }
 export function renderReview(panel: Panel) {
-  return render({ demo: false, ...panel });
+  for (const pair of panel.pairs) {
+    for (const src of [...Object.values(pair.left), ...Object.values(pair.right)]) {
+      if (!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(src))
+        throw Error("Expected embedded PNG capture");
+    }
+  }
+  return render({ ...panel, demo: false });
 }
 export function renderDemo(brief: string) {
   return render({
