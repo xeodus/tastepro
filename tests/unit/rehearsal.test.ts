@@ -1,7 +1,13 @@
 import { expect, it } from "vitest";
 import { planPilot, summarizePilot } from "../../scripts/lib/evaluation.js";
 import { containerArgs, starter } from "../../scripts/lib/rehearsal.js";
-import { acceptBallots, cleanImage, makePanels, renderReview } from "../../scripts/lib/review.js";
+import {
+  acceptBallots,
+  cleanImage,
+  makePanels,
+  renderDemo,
+  renderReview,
+} from "../../scripts/lib/review.js";
 
 it("locks down jobs and keeps the control unaware of any treatment", () => {
   const plan = planPilot(true, true);
@@ -24,6 +30,13 @@ it("locks down jobs and keeps the control unaware of any treatment", () => {
     expect(args.includes("--mount")).toBe(run.arm !== "unaided");
     expect(starter(run)).not.toMatch(/codex|claude|tastepro|unaided|legacy|candidate/i);
   }
+});
+it("keeps executable examples separate from review data", () => {
+  const brief = "</script>/*CLIENT*/";
+  const html = renderDemo(brief);
+  const payload = JSON.parse(html.split('id="payload">')[1]!.split("</script>")[0]!);
+  expect(payload.pairs[0].brief).toBe(brief);
+  expect(Object.hasOwn(payload, "examples")).toBe(false);
 });
 const image = "data:image/png;base64,dGVzdA==";
 it("withholds adjudication, strips assignments and accepts only complete matched ballots", () => {

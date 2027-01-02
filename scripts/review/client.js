@@ -1,5 +1,6 @@
 const el = (id) => document.getElementById(id);
-const { demo, key, reviewer, pairs, examples } = JSON.parse(el("payload").textContent);
+const { demo, key, reviewer, pairs } = JSON.parse(el("payload").textContent);
+const example = "__EXAMPLE__";
 const dialog = document.querySelector("dialog");
 const picks = Array.from(document.querySelectorAll("input[name=pick]"));
 const stages = Array.from(document.querySelectorAll(".stage"));
@@ -39,7 +40,9 @@ function preview(target, side) {
   if (demo) {
     item.title = label;
     item.setAttribute("sandbox", "allow-scripts");
-    item.srcdoc = examples[side].replace("THEME", view === "Dark" ? "dark" : "light");
+    item.srcdoc = example
+      .replaceAll("SIDE", side ? "B" : "A")
+      .replace("THEME", view === "Dark" ? "dark" : "light");
   } else {
     item.alt = label;
     item.src = pairs[index][side ? "right" : "left"][view];

@@ -214,7 +214,12 @@ export class ContentLoader {
     if (!id) return null;
     const byId = await this.catalogById();
     if (byId.has(id)) return id;
-    const normalized = id.replace(/^\/+|\/+$/g, "");
+    let start = 0;
+    let end = id.length;
+    while (id[start] === "/") start++;
+    while (end > start && id[end - 1] === "/") end--;
+    const normalized = id.slice(start, end);
+    if (!normalized) return null;
     if (byId.has(normalized)) return normalized;
     const matches = [...byId.keys()].filter(
       (candidate) => candidate === normalized || candidate.endsWith(`/${normalized}`),

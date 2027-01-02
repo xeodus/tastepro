@@ -130,12 +130,17 @@ export function acceptBallots(panels: Panel[], raw: unknown): Vote[] {
 function asset(name: string) {
   return readFileSync(new URL(`../review/${name}`, import.meta.url), "utf8");
 }
-function render(data: unknown) {
+function render<T extends { demo: boolean }>(data: T) {
+  // Only the bundled practice template may supply executable frame content.
+  const example = data.demo ? asset("example.html") : "";
+  const client = asset("client.js").replace('"__EXAMPLE__"', () =>
+    JSON.stringify(example).replaceAll("<", "\\u003c"),
+  );
   const json = JSON.stringify(data).replaceAll("<", "\\u003c");
   return asset("review.html")
     .replace("/*STYLE*/", () => asset("review.css"))
-    .replace('"__REVIEW_DATA__"', () => json)
-    .replace("/*CLIENT*/", () => asset("client.js"));
+    .replace("/*CLIENT*/", () => client)
+    .replace('"__REVIEW_DATA__"', () => json);
 }
 export function renderReview(panel: Panel) {
   return render({ demo: false, ...panel });
@@ -146,6 +151,5 @@ export function renderDemo(brief: string) {
     key: "practice-v1",
     reviewer: "practice",
     pairs: [{ brief, platform: "web", id: "practice" }],
-    examples: ["A", "B"].map((side) => asset("example.html").replaceAll("SIDE", side)),
   });
 }
