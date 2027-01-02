@@ -4,8 +4,10 @@ All notable changes are recorded here. The project follows semantic versioning
 for the MCP tool surface, configuration, and package API. Content counts may
 change between minor releases without breaking the tool contract.
 
-## 2.0.0-beta.1 (public beta)
+## 2.0.0-beta.2 (public beta)
 
+- Supersede the unpublished beta.1 tag. Check the exact local archive with
+  an offline npm publish dry run before promotion.
 - Introduce offline `taste_design` for web tasks, with experimental SwiftUI
   and Compose guidance. Review [2.x migration notes](docs/protocol-v2.md)
   before embedding the server in an existing 1.x application.

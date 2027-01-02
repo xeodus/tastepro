@@ -5,7 +5,7 @@ the existing project, requests one design direction, builds the interface and
 checks the rendered result. TastePro supplies decisions, source material and
 checks from a local snapshot. It runs without a database or a model.
 
-## Try 2.0.0-beta.1
+## Try 2.0.0-beta.2
 
 The beta adds `taste_design` for web applications, websites and components.
 Native iOS and Android guidance is experimental. Install with Node.js 22 or
@@ -13,10 +13,10 @@ newer. The `next` channel tracks prereleases. Examples without a version
 use the stable npm channel.
 
 ```sh
-npx -y tastepro@2.0.0-beta.1 info
-npx -y tastepro@2.0.0-beta.1 design "A studio website with exhibitions and workshop bookings" --platform web
-codex mcp add tastepro -- npx -y tastepro@2.0.0-beta.1 --stdio
-claude mcp add --transport stdio tastepro -- npx -y tastepro@2.0.0-beta.1 --stdio
+npx -y tastepro@2.0.0-beta.2 info
+npx -y tastepro@2.0.0-beta.2 design "A studio website with exhibitions and workshop bookings" --platform web
+codex mcp add tastepro -- npx -y tastepro@2.0.0-beta.2 --stdio
+claude mcp add --transport stdio tastepro -- npx -y tastepro@2.0.0-beta.2 --stdio
 ```
 
 Choose your client and check for `taste_design` after reconnecting. If

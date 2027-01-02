@@ -179,7 +179,7 @@ jobs:
           path: verified
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - run: bash scripts/release/verify.sh
-      - run: bash scripts/release/npm.sh
+      - run: bash scripts/release/npm.sh --publish
 
   promote:
     name: Promote verified image digests
